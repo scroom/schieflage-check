@@ -1,160 +1,161 @@
+// Shows the state of the app and passes clicks on. All decisions are made in src/.
 const $ = (id) => document.getElementById(id);
-let stand = null;
-let bildAdresse = null;
+let state = null;
+let frameAddress = null;
 
-const uhr = (zeit) => new Date(zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-const tagUhr = (zeit) => new Date(zeit).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-const STATUS = {
-  ok: (s) => `${s.sichtbar} Treffer`,
-  few_results: (s) => `nur ${s.sichtbar} Treffer`,
-  captcha: () => 'Sicherheitsabfrage',
-  consent_failed: () => 'Cookie-Hinweis blieb stehen',
-  consent_reappeared: () => 'Cookie-Hinweis kam wieder',
-  error: () => 'nicht geladen',
-};
-
-function zeile() {
-  if (stand.laeuft) {
-    const nummer = Math.min(stand.nummer + 1, stand.anzahl || 1);
-    if (stand.phase === 'pause') return `Kurze Pause vor „${stand.begriff}“ (${nummer} von ${stand.anzahl})`;
-    return stand.begriff ? `Sucht „${stand.begriff}“ (${nummer} von ${stand.anzahl})` : 'Messung beginnt …';
+// --- What is shown --------------------------------------------------------------
+function statusText() {
+  const { term, index, count, lastRun } = state;
+  if (state.running) {
+    const values = { term, number: Math.min(index + 1, count || 1), count };
+    if (!term) return text('status_start');
+    return text(state.phase === 'pause' ? 'status_pause' : 'status_search', values);
   }
-  if (stand.gesperrtBis && new Date(stand.gesperrtBis) > new Date()) return `Pause bis ${tagUhr(stand.gesperrtBis)} Uhr`;
-  if (stand.automatik && stand.termin) return `Nächste Messung: ${tagUhr(stand.termin)} Uhr`;
-  if (stand.letzterLauf) {
-    const l = stand.letzterLauf;
-    return `Letzte Messung: ${tagUhr(l.beendet)} Uhr, ${l.ok} von ${l.gesamt} Suchen gelungen${l.ergebnis === 'vollständig' ? '' : ` (${l.ergebnis})`}`;
-  }
-  return 'Noch keine Messung';
+  if (state.pausedUntil && new Date(state.pausedUntil) > new Date()) return text('status_paused_until', { time: timeText(state.pausedUntil) });
+  if (state.automatic && state.next) return text('status_next', { time: timeText(state.next) });
+  if (!lastRun) return text('status_none');
+  const outcome = lastRun.outcome === 'complete' ? '' : ` (${text(`outcome_${lastRun.outcome}`)})`;
+  return text('status_last', { time: timeText(lastRun.finished), ok: lastRun.ok, count: lastRun.count }) + outcome;
 }
 
-function leerText() {
-  if (stand.laeuft && !stand.zuschauen) return ['Läuft im Hintergrund', 'Schalte „Zuschauen“ ein, um die aufgerufenen Seiten zu sehen.'];
-  if (stand.laeuft) return ['Gleich geht es los', 'Hier erscheint die nächste Trefferseite.'];
-  return ['Gerade läuft keine Messung', 'Du kannst das Fenster schließen. Die App bleibt im Hintergrund, bis du sie beendest.'];
+function sendingText({ station, server, sending, delivered, waiting, problem }) {
+  const parts = [];
+  if (!station) parts.push(text('sending_local'));
+  else if (!sending) parts.push(text('sending_paused'));
+  else parts.push(text('sending_active', { server, station, delivered }));
+  if (waiting) parts.push(text('sending_waiting', { waiting }));
+  if (problem) parts.push(text(problem.key, problem.values));
+  return parts.join(' ');
 }
 
-function liste() {
-  $('begriffe').replaceChildren(...stand.begriffe.map((begriff) => {
-    const eintrag = document.createElement('li');
-    const name = document.createElement('b');
-    const wert = document.createElement('span');
-    name.textContent = begriff;
-    const suchen = stand.suchen.filter((s) => s.begriff === begriff);
-    if (suchen.length) {
-      wert.textContent = suchen.length > 1
-        ? (suchen.every((s) => s.status === 'ok') ? 'dreifach gemessen' : suchen.map((s) => (STATUS[s.status] || STATUS.error)(s)).join(', '))
-        : (STATUS[suchen[0].status] || STATUS.error)(suchen[0]);
-      wert.title = suchen.map((s) => s.fehler).filter(Boolean).join('\n');
-      eintrag.classList.toggle('schlecht', suchen.some((s) => s.status !== 'ok'));
-    } else if (stand.laeuft && stand.phase === 'suche' && stand.begriff === begriff) {
-      eintrag.className = 'jetzt';
-      wert.textContent = 'wird gesucht';
-    }
-    eintrag.append(name, wert);
-    return eintrag;
-  }));
+function sendingButtonText({ station, sending }) {
+  if (!station) return text('sending_join');
+  return text(sending ? 'sending_pause' : 'sending_resume');
 }
 
-function teilnahme(v) {
-  if (!v.station) return ['Gespeichert wird nur auf diesem Rechner.', v.fehler].filter(Boolean).join(' ');
-  const teile = [v.senden ? `Überträgt an ${v.name} als ${v.station}, bisher ${v.gesendet} Suchen.` : 'Die Übertragung ist angehalten.'];
-  if (v.wartend) teile.push(`${v.wartend} warten noch.`);
-  if (v.senden && v.fehler) teile.push(v.fehler);
-  return teile.join(' ');
-}
-
-function bildWeg() {
-  $('bild').hidden = true;
-  $('leer').hidden = false;
-  if (bildAdresse) URL.revokeObjectURL(bildAdresse);
-  bildAdresse = null;
-}
-
-function neuer(a, b) {
-  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+function isNewer(a, b) {
+  const [x, y] = [a, b].map((version) => version.split('.').map(Number));
   return (x[0] - y[0] || x[1] - y[1] || x[2] - y[2]) > 0;
 }
 
-function zeigen(aktuell) {
-  stand = aktuell;
-  document.body.classList.toggle('misst', stand.laeuft);
-  $('zeile').textContent = zeile() + (stand.test ? ' · Testseite' : '');
-  $('haupt').textContent = stand.laeuft ? 'Abbrechen' : 'Jetzt messen';
-  $('meldung').hidden = !stand.meldung;
-  $('meldung').textContent = stand.meldung || '';
-  $('teilnahme').textContent = teilnahme(stand.verbindung);
-  $('abmelden').hidden = !stand.verbindung.station;
-  $('mitmachen').textContent = !stand.verbindung.station ? 'Ergebnisse übertragen …'
-    : stand.verbindung.senden ? 'Übertragung anhalten' : 'Übertragung fortsetzen';
-  const neueste = stand.verbindung.neuesteApp;
-  if (neueste && neuer(neueste, stand.version) && !stand.meldung) {
-    $('meldung').hidden = false;
-    $('meldung').textContent = `Version ${neueste} ist verfügbar. Du benutzt ${stand.version}.`;
-  }
-  $('automatik').checked = stand.automatik;
-  $('zuschauen').checked = stand.zuschauen;
-  $('ordner').textContent = stand.ordner;
-  $('version').textContent = `Version ${stand.version}`;
-  $('ordner-waehlen').disabled = $('vergleichen').disabled = stand.laeuft;
-  [$('leer-titel').textContent, $('leer-text').textContent] = leerText();
-  if (!stand.laeuft || !stand.zuschauen) bildWeg();
-  liste();
+function messageText() {
+  const latest = state.membership.latestApp;
+  if (state.message) return state.message;
+  return latest && isNewer(latest, state.version) ? text('message_new_version', { latest, version: state.version }) : '';
 }
 
-// Vor der ersten Messung einmal erklären, worauf man sich einlässt
-let nachHinweis = null;
-function erstHinweis(weiter) {
-  if (stand.hinweisGelesen) return weiter();
-  nachHinweis = weiter;
-  $('hinweis').showModal();
+function termResult(term) {
+  const searches = state.searches.filter((search) => search.term === term);
+  if (!searches.length) return state.running && state.phase === 'search' && state.term === term ? text('search_now') : '';
+  if (searches.length > 1 && searches.every(({ status }) => status === 'ok')) return text('search_three');
+  return searches.map((search) => text(`search_${search.status}`, search)).join(', ');
 }
-$('hinweis-ok').onclick = () => {
-  $('hinweis').close();
-  app.tun('hinweis-gelesen');
-  nachHinweis();
-};
-$('hinweis-nein').onclick = () => $('hinweis').close();
 
-$('haupt').onclick = () => (stand.laeuft ? app.tun('abbrechen') : erstHinweis(() => app.tun('messen')));
-$('automatik').onchange = (e) => {
-  if (!e.target.checked) return app.tun('automatik', false);
-  e.target.checked = false;  // erst nach dem Hinweis wirklich einschalten
-  erstHinweis(() => app.tun('automatik', true));
-};
-$('zuschauen').onchange = (e) => app.tun('zuschauen', e.target.checked);
-for (const id of ['ordner-zeigen', 'ordner-waehlen', 'beenden', 'abmelden']) $(id).onclick = () => app.tun(id);
-$('vergleichen').onclick = () => erstHinweis(() => app.tun('vergleichen'));
+function showTerms() {
+  $('terms').replaceChildren(...state.terms.map((term) => {
+    const item = document.createElement('li');
+    const name = document.createElement('b');
+    const result = document.createElement('span');
+    name.textContent = term;
+    result.textContent = termResult(term);
+    const searches = state.searches.filter((search) => search.term === term);
+    result.title = searches.map(({ error }) => error).filter(Boolean).join('\n');
+    item.classList.toggle('failed', searches.some(({ status }) => status !== 'ok'));
+    item.classList.toggle('current', state.running && state.phase === 'search' && state.term === term);
+    item.append(name, result);
+    return item;
+  }));
+}
 
-const LAENDER = ['Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen',
-  'Mecklenburg-Vorpommern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland',
-  'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen'];
-$('region').append(...LAENDER.map((land) => new Option(land)));
-$('mitmachen').onclick = () => {
-  if (stand.verbindung.station) app.tun('senden', !stand.verbindung.senden);
-  else $('dialog').showModal();
+function showEmptyFrame() {
+  let reason = 'empty_ready';
+  if (state.running) reason = state.watch ? 'empty_soon' : 'empty_hidden';
+  $('empty-title').textContent = text(`${reason}_title`);
+  $('empty-text').textContent = text(reason);
+  if (state.running && state.watch) return;  // keep the last frame
+  $('frame').hidden = true;
+  $('empty').hidden = false;
+  if (frameAddress) URL.revokeObjectURL(frameAddress);
+  frameAddress = null;
+}
+
+function showFrame(frame) {
+  if (!state?.running || !state.watch) return;
+  const previous = frameAddress;
+  frameAddress = URL.createObjectURL(new Blob([frame], { type: 'image/jpeg' }));
+  $('frame').src = frameAddress;
+  $('frame').hidden = false;
+  $('empty').hidden = true;
+  if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1000);
+}
+
+function show(news) {
+  state = news;
+  const { running, membership } = state;
+  document.body.classList.toggle('running', running);
+  $('status').textContent = statusText() + (state.test ? ` · ${text('test_page')}` : '');
+  $('measure').textContent = text(running ? 'cancel' : 'measure_now');
+  $('message').textContent = messageText();
+  $('message').hidden = !messageText();
+  $('automatic').checked = state.automatic;
+  $('watch').checked = state.watch;
+  $('folder').textContent = state.folder;
+  $('version').textContent = text('version', { version: state.version });
+  $('sending').textContent = sendingText(membership);
+  $('sending-button').textContent = sendingButtonText(membership);
+  $('leave').hidden = !membership.station;
+  $('choose-folder').disabled = $('compare').disabled = running;
+  showEmptyFrame();
+  showTerms();
+}
+
+// --- What can be clicked -----------------------------------------------------------
+// Before the first measurement the app explains once what one gets into
+let afterNotice = null;
+function withNotice(action) {
+  if (state.noticeRead) return action();
+  afterNotice = action;
+  return $('notice').showModal();
+}
+$('notice-ok').onclick = () => {
+  $('notice').close();
+  app.run('notice-read');
+  afterNotice();
 };
-$('schliessen').onclick = () => $('dialog').close();
-$('anmeldung').onsubmit = async (e) => {
-  e.preventDefault();
-  const knopf = e.submitter;
-  knopf.disabled = true;
-  const fehler = await app.tun('anmelden', { einladung: $('code').value, region: $('region').value });
-  knopf.disabled = false;
-  $('anmeldefehler').hidden = !fehler;
-  $('anmeldefehler').textContent = fehler || '';
-  if (!fehler) $('dialog').close();
+$('notice-cancel').onclick = () => $('notice').close();
+
+$('measure').onclick = () => (state.running ? app.run('cancel') : withNotice(() => app.run('measure')));
+$('compare').onclick = () => withNotice(() => app.run('compare'));
+$('automatic').onchange = ({ target }) => {
+  if (!target.checked) return app.run('automatic', false);
+  target.checked = false;  // is only switched on after the notice
+  return withNotice(() => app.run('automatic', true));
+};
+$('watch').onchange = ({ target }) => app.run('watch', target.checked);
+for (const id of ['show-folder', 'choose-folder', 'quit', 'leave']) $(id).onclick = () => app.run(id);
+
+$('sending-button').onclick = () => {
+  const { station, sending } = state.membership;
+  if (station) app.run('sending', !sending);
+  else $('join').showModal();
+};
+$('join-cancel').onclick = () => $('join').close();
+$('join-form').onsubmit = async (event) => {
+  event.preventDefault();
+  event.submitter.disabled = true;
+  const problem = await app.run('join', { invitation: $('invitation').value, region: $('region').value });
+  event.submitter.disabled = false;
+  $('join-error').textContent = problem || '';
+  $('join-error').hidden = !problem;
+  if (!problem) $('join').close();
 };
 
-app.beiStand(zeigen);
-app.beiBild((daten) => {
-  if (!stand || !stand.laeuft || !stand.zuschauen) return;
-  const alt = bildAdresse;
-  bildAdresse = URL.createObjectURL(new Blob([daten], { type: 'image/jpeg' }));
-  $('bild').src = bildAdresse;
-  $('bild').hidden = false;
-  $('leer').hidden = true;
-  if (alt) setTimeout(() => URL.revokeObjectURL(alt), 1000);
-});
-app.stand().then(zeigen);
+// --- Start ---------------------------------------------------------------------------
+async function start() {
+  await loadTexts();
+  app.onState(show);
+  app.onFrame(showFrame);
+  show(await app.state());
+  $('region').append(...state.regions.map((region) => new Option(region)));
+}
+start();

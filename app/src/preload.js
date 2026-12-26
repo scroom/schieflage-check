@@ -1,11 +1,13 @@
+// The only bridge between the user interface and the app.
 const { contextBridge, ipcRenderer } = require('electron');
 
+const COMMANDS = ['measure', 'compare', 'cancel', 'automatic', 'watch', 'show-folder', 'choose-folder', 'quit',
+  'join', 'leave', 'sending', 'notice-read'];
+
 contextBridge.exposeInMainWorld('app', {
-  stand: () => ipcRenderer.invoke('stand'),
-  tun: (befehl, wert) => {
-    const erlaubt = ['messen', 'vergleichen', 'abbrechen', 'automatik', 'zuschauen', 'ordner-zeigen', 'ordner-waehlen', 'beenden', 'anmelden', 'senden', 'abmelden', 'hinweis-gelesen'];
-    return erlaubt.includes(befehl) ? ipcRenderer.invoke(befehl, wert) : null;
-  },
-  beiStand: (funktion) => ipcRenderer.on('stand', (_, stand) => funktion(stand)),
-  beiBild: (funktion) => ipcRenderer.on('bild', (_, bild) => funktion(bild)),
+  texts: () => ipcRenderer.invoke('texts'),
+  state: () => ipcRenderer.invoke('state'),
+  run: (command, value) => (COMMANDS.includes(command) ? ipcRenderer.invoke(command, value) : null),
+  onState: (show) => ipcRenderer.on('state', (_event, state) => show(state)),
+  onFrame: (show) => ipcRenderer.on('frame', (_event, frame) => show(frame)),
 });

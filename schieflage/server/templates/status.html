@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Schieflage-Check: data intake</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1d2726; background: #f5f6f4; }
+  dt { color: #5a6665; }
+  dd { margin: 0 0 .8rem; font-size: 1.4rem; font-weight: 600; }
+  code { overflow-wrap: anywhere; }
+</style>
+<h1>Schieflage-Check</h1>
+<p>This is where the measuring stations deliver their data.</p>
+<dl>
+  <dt>Stations in the last 24 hours</dt><dd>{{ today.stations }}</dd>
+  <dt>Searches in the last 24 hours</dt><dd>{{ today.searches }}</dd>
+  <dt>Searches in total</dt><dd>{{ total }}</dd>
+</dl>
+{% if seal %}
+<p>Seal of {{ seal.day }}: <code>{{ seal.link }}</code><br><a href="/seals.json">All daily seals</a></p>
+{% endif %}
+</html>

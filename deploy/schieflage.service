@@ -1,0 +1,37 @@
+[Unit]
+Description=Schieflage-Check data intake
+After=network.target
+
+[Service]
+User=schieflage
+Group=schieflage
+Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/schieflage
+# --preload creates the server key once, before the workers start
+ExecStart=/usr/bin/gunicorn --preload --workers 2 --timeout 60 --bind 127.0.0.1:8765 schieflage.server.wsgi
+Restart=on-failure
+RestartSec=5
+UMask=0027
+StateDirectory=schieflage
+StateDirectoryMode=0750
+
+# Isolation: the service may only write to its own data folder and only accept
+# connections from this computer (Apache).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

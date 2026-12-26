@@ -1,37 +1,38 @@
 {
   "name": "schieflage-check",
   "productName": "Schieflage-Check",
-  "version": "0.3.0",
-  "description": "Misst, welche Videos YouTube bei politischen Suchbegriffen zeigt",
+  "version": "0.4.0",
+  "description": "Measures which videos YouTube shows for political search terms",
+  "license": "AGPL-3.0-or-later",
   "homepage": "https://schieflage-check.de",
   "author": {
     "name": "Schieflage-Check",
     "email": "kontakt@schieflage-check.de"
   },
   "main": "src/main.js",
+  "desktopName": "schieflage-check.desktop",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/test_app.js",
-    "paket": "electron-builder --linux deb --x64 --publish never"
+    "test": "node --test tests/unit_test.js",
+    "test:browser": "bash tests/browser_test.sh",
+    "package": "electron-builder --linux deb --x64 --publish never"
   },
   "build": {
     "appId": "de.schieflage-check.app",
     "files": [
       "src/**",
       "ui/**",
-      "begriffe.json",
-      "build/icon.png",
-      "build/leiste.png",
-      "build/leiste@2x.png"
+      "locales/**",
+      "build/*.png",
+      { "from": "../schieflage/core", "to": "shared", "filter": ["visibility.js"] },
+      { "from": "../study", "to": "shared", "filter": ["plan.json"] },
+      { "from": "..", "to": ".", "filter": ["LICENSE"] }
     ],
-    "electronLanguages": [
-      "de",
-      "en-US"
-    ],
+    "electronLanguages": ["de", "en-US"],
     "linux": {
       "category": "Science",
       "icon": "build/icon.png",
-      "synopsis": "Misst YouTube-Suchergebnisse im Hintergrund",
+      "synopsis": "Measures YouTube search results in the background",
       "syncDesktopName": true
     },
     "deb": {
@@ -51,6 +52,5 @@
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
-  },
-  "desktopName": "schieflage-check.desktop"
+  }
 }

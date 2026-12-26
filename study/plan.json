@@ -1,0 +1,27 @@
+{
+  "version": "2026-12-26",
+  "market": {
+    "country": "DE",
+    "language": "de",
+    "locale": "de-DE",
+    "timezone": "Europe/Berlin",
+    "reject_labels": ["Alle ablehnen", "Reject all"],
+    "reject_words": ["ablehnen", "reject"],
+    "regions": ["Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen",
+                "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz",
+                "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen"]
+  },
+  "terms": {
+    "T": ["Politik", "Politik aktuell", "Nachrichten heute", "Bundestag",
+          "Wirtschaft Deutschland", "Rente", "Klimaschutz", "Migration"]
+  },
+  "top_n": 20,
+  "min_results": 10,
+  "pause_seconds": [8, 25],
+  "retry_pause_seconds": 30,
+  "screenshot_sample": 0.1,
+  "assignment_minutes": 45,
+  "assignments_per_day": 20,
+  "latest_app": "0.4.0",
+  "measurement_versions": ["c971f743c7"]
+}

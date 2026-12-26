@@ -1,351 +1,224 @@
-// Schieflage-Check: Startpunkt, Leistensymbol, Fenster, Zeitplan
-const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, net, powerMonitor, session, shell } = require('electron');
-const crypto = require('crypto');
+// Starting point of the app: connects window, tray, schedule, runs and server.
+const { app, dialog, ipcMain, Menu, net, powerMonitor, shell } = require('electron');
 const fs = require('fs');
-const originalFs = require('original-fs');  // sieht das Programmarchiv als Datei
 const path = require('path');
-const { browserkennung, isoBerlin } = require('./messung');
-const { Lauf } = require('./lauf');
-const { messversion } = require('./messversion');
-const { naechsterTermin } = require('./zeitplan');
-const { Verbindung } = require('./verbindung');
-const { sicherSchreiben, jsonLesen } = require('./dateien');
+const { Automation } = require('./automation');
+const { plainUserAgent } = require('./browser');
+const { Connection } = require('./connection');
+const { explain } = require('./errors');
+const { loadTexts, format } = require('./language');
+const { measurementVersion } = require('./measurement_version');
+const { builtInPlan } = require('./plan');
+const { Run } = require('./run');
+const { Settings } = require('./settings');
+const { readTestOptions } = require('./test_options');
+const { TrayIcon } = require('./tray');
+const { watchForUpdates } = require('./updates');
+const { AppWindow } = require('./window');
 
-const SPERRPAUSE_STUNDEN = 24;
-const messplan = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'begriffe.json'), 'utf8'));
+const PAUSE_AFTER_SECURITY_CHECK = 24 * 3600000;
 
-// Startparameter, nur für Tests: --testseite nimmt ausschließlich diesen Rechner an.
-const parameter = (name) => (process.argv.find((wert) => wert.startsWith(`--${name}=`)) || '').split('=').slice(1).join('=');
-const testseite = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(parameter('testseite')) ? parameter('testseite') : null;
-const testserver = testseite && /^http:\/\/127\.0\.0\.1:\d+$/.test(parameter('testserver')) ? parameter('testserver') : null;
-if (testseite && parameter('testprofil')) app.setPath('userData', path.resolve(parameter('testprofil')));
+const test = readTestOptions(process.argv);
+if (test.profile) app.setPath('userData', test.profile);
 
-app.commandLine.appendSwitch('lang', 'de-DE');
-// Keine Wörterbücher von Google nachladen: Rechtschreibprüfung sofort abschalten
-app.on('session-created', (neu) => {
-  neu.setSpellCheckerLanguages([]);
-  neu.setSpellCheckerEnabled(false);
-});
-// Auch verdeckte Fenster weiterzeichnen, sonst fehlen im Vergleichslauf Kacheln
+const plan = builtInPlan(test.plan);
+app.commandLine.appendSwitch('lang', plan.market.locale);
+// Keep drawing covered windows, otherwise tiles are missing in comparison runs
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.on('session-created', (session) => {  // download no dictionaries from Google
+  session.setSpellCheckerLanguages([]);
+  session.setSpellCheckerEnabled(false);
+});
 
-let fenster = null;
-let symbol = null;
-let lauf = null;
-let verbindung = null;
-let wecker = null;
-let beenden = false;
-const stand = { phase: 'bereit', nummer: 0, anzahl: 0, begriff: null, suchen: [], meldung: null, art: null, begriffe: null };
+let texts, settings, connection, automation, window, tray;
+let run = null;        // the run in progress
+let quitting = false;
+const progress = { phase: 'ready', index: 0, count: 0, term: null, terms: plan.searches.map(({ term }) => term), searches: [], message: null };
 
-// --- Einstellungen --------------------------------------------------------
-const einstellungsdatei = () => path.join(app.getPath('userData'), 'einstellungen.json');
-let einstellungen = {};
-
-function einstellungenLaden() {
-  const standard = {
-    station: `station-${crypto.randomBytes(3).toString('hex')}`,
-    ordner: path.join(app.getPath('userData'), 'messungen'),
-    automatik: false, zuschauen: true, zoom: 0, hinweisGelesen: false, letzteAutomatik: null, gesperrtBis: null, letzterLauf: null,
-  };
-  const { wert, beschaedigt } = jsonLesen(einstellungsdatei());
-  if (beschaedigt) {
-    stand.meldung = 'Die Einstellungen waren beschädigt und sind zurückgesetzt. Bitte prüfe den Ordner und „Automatisch messen“.';
-  }
-  einstellungen = { ...standard, ...wert };
-  einstellungenSichern();
-}
-
-function einstellungenSichern() {
-  sicherSchreiben(einstellungsdatei(), JSON.stringify(einstellungen, null, 1));
-}
-
-// --- Zustand anzeigen -----------------------------------------------------
-let termin = null;
-
-function zustand() {
+// --- State --------------------------------------------------------------------
+function state() {
+  const { folder, automatic, watch, noticeRead, pausedUntil, lastRun } = settings.values;
   return {
-    ...stand, laeuft: !!lauf, automatik: einstellungen.automatik, zuschauen: einstellungen.zuschauen,
-    ordner: einstellungen.ordner, station: verbindung.station || einstellungen.station, verbindung: verbindung.stand(), termin: termin && termin.toISOString(),
-    hinweisGelesen: einstellungen.hinweisGelesen, gesperrtBis: einstellungen.gesperrtBis, letzterLauf: einstellungen.letzterLauf,
-    begriffe: stand.begriffe || Object.values(messplan.begriffe).flat(), version: app.getVersion(), test: !!testseite,
+    ...progress, running: !!run, folder, automatic, watch, noticeRead, pausedUntil, lastRun,
+    next: automation.next?.toISOString() || null, membership: connection.state(), regions: plan.market.regions,
+    version: app.getVersion(), test: !!test.site,
   };
 }
 
-function kurzstand() {
-  if (lauf) return `Misst: ${stand.begriff || '…'} (${Math.min(stand.nummer + 1, stand.anzahl)} von ${stand.anzahl})`;
-  if (einstellungen.automatik && termin) {
-    return `Nächste Messung um ${termin.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+function summary() {
+  const { term, index, count } = progress;
+  if (run) return format(texts.tray_running, { term: term || '…', number: Math.min(index + 1, count), count });
+  if (automation.next) {
+    return format(texts.tray_next, { time: automation.next.toLocaleTimeString(texts.language, { hour: '2-digit', minute: '2-digit' }) });
   }
-  return 'Bereit';
+  return texts.tray_ready;
 }
 
-function aktualisieren() {
-  if (fenster && !fenster.isDestroyed()) fenster.webContents.send('stand', zustand());
-  if (!symbol) return;
-  symbol.setToolTip(`Schieflage-Check – ${kurzstand()}`);
-  symbol.setContextMenu(Menu.buildFromTemplate([
-    { label: kurzstand(), enabled: false },
-    { type: 'separator' },
-    { label: 'Fenster öffnen und zuschauen', click: () => { einstellungen.zuschauen = true; einstellungenSichern(); fensterZeigen(); aktualisieren(); } },
-    lauf ? { label: 'Messung abbrechen', click: () => lauf && lauf.abbrechen() }
-      : { label: 'Jetzt messen', click: () => nachHinweis(() => messen('messung', 'von Hand')) },
-    { label: 'Automatisch messen', type: 'checkbox', checked: einstellungen.automatik, click: () => nachHinweis(() => automatikSetzen(!einstellungen.automatik)) },
-    { type: 'separator' },
-    { label: 'Beenden', click: () => ganzBeenden() },
-  ]));
+function update() {
+  window.send('state', state());
+  tray.update({ summary: summary(), running: !!run, automatic: settings.values.automatic });
 }
 
-// Wer den Hinweis vor der ersten Messung noch nicht gesehen hat, bekommt ihn im Fenster
-function nachHinweis(tun) {
-  if (einstellungen.hinweisGelesen) return tun();
-  aktualisieren();  // Häkchen im Menü zurücksetzen
-  fensterZeigen();
+function say(key, values) {
+  progress.message = key && format(texts[key], values);
+  update();
 }
 
-function fensterZeigen() {
-  if (fenster && !fenster.isDestroyed()) {
-    fenster.show();
-    fenster.focus();
-    return;
-  }
-  fenster = new BrowserWindow({
-    width: 1040, height: 760, minWidth: 560, minHeight: 480, title: 'Schieflage-Check',
-    icon: path.join(__dirname, '..', 'build', 'icon.png'), show: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
-  });
-  fenster.setMenuBarVisibility(false);
-  fenster.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  fenster.webContents.on('will-navigate', (ereignis) => ereignis.preventDefault());
-  fenster.webContents.on('before-input-event', zoomen);
-  fenster.webContents.on('did-finish-load', () => fenster.webContents.setZoomLevel(einstellungen.zoom));
-  fenster.once('ready-to-show', () => fenster.show());
-  fenster.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
-  // Schließen heißt: im Hintergrund weiterlaufen. Beendet wird über Knopf oder Symbol.
-  fenster.on('close', (ereignis) => {
-    if (!beenden) { ereignis.preventDefault(); fenster.hide(); }
-  });
-}
-
-// Strg und Plus, Minus oder Null, wie im Browser. Eine Stufe sind etwa 20 Prozent.
-function zoomen(ereignis, taste) {
-  if (taste.type !== 'keyDown' || !(taste.control || taste.meta)) return;
-  const stufen = { '+': 1, '=': 1, '-': -1, 0: 'zurück' };
-  const stufe = stufen[taste.key];
-  if (!stufe) return;
-  ereignis.preventDefault();
-  einstellungen.zoom = stufe === 'zurück' ? 0 : Math.min(5, Math.max(-2, einstellungen.zoom + stufe));
-  fenster.webContents.setZoomLevel(einstellungen.zoom);
-  einstellungenSichern();
-}
-
-// Bilder des unsichtbaren Browsers für das Zuschauen, höchstens fünf je Sekunde.
-// Sie entstehen ohnehin; die Messung merkt nichts davon. Das jeweils letzte Bild
-// wird nachgereicht, damit keine halb aufgebaute Seite stehen bleibt.
-let wartendesBild = null;
-let bildwecker = null;
-
-function bildZeigen(bild) {
-  wartendesBild = bild;
-  if (bildwecker) return;
-  bildwecker = setTimeout(() => {
-    bildwecker = null;
-    const aktuelles = wartendesBild;
-    wartendesBild = null;
-    if (!aktuelles || !lauf || !einstellungen.zuschauen) return;
-    if (!fenster || fenster.isDestroyed() || !fenster.isVisible()) return;
-    fenster.webContents.send('bild', aktuelles.toJPEG(70));
-  }, 200);
-}
-
-// --- Messen ---------------------------------------------------------------
-async function messen(art, ausloeser) {
-  if (lauf) return;
-  Object.assign(stand, { phase: 'start', nummer: 0, anzahl: 0, begriff: null, suchen: [], meldung: null, art, begriffe: null });
-  lauf = new Lauf({
-    art, ausloeser, einstellungen: messplan, ordner: einstellungen.ordner, station: verbindung.station || einstellungen.station, verbindung,
-    kennung: browserkennung(app.userAgentFallback), browser: `chromium ${process.versions.chrome} electron ${process.versions.electron}`,
-    appversion: app.getVersion(), basis: testseite || undefined, beiBild: bildZeigen,
-    beiStand: ({ suchen, ...neu }) => {
-      Object.assign(stand, neu);
-      if (suchen) stand.suchen.push(...suchen.map(({ begriff, status, sichtbar, reihe, fehler }) => ({ begriff, status, sichtbar, reihe, fehler })));
-      aktualisieren();
+// --- Measuring ------------------------------------------------------------------
+async function measure(kind, trigger) {
+  if (run) return;
+  Object.assign(progress, { phase: 'start', index: 0, count: 0, term: null, searches: [], message: null });
+  run = new Run({
+    kind, trigger, folder: settings.values.folder, station: connection.station || settings.values.station, connection,
+    userAgent: plainUserAgent(app.userAgentFallback), appVersion: app.getVersion(), site: test.site,
+    browser: `chromium ${process.versions.chrome} electron ${process.versions.electron}`,
+    localPlan: () => builtInPlan(test.plan), onFrame: (frame) => window.showFrame(frame),
+    onProgress: ({ searches = [], ...news }) => {
+      Object.assign(progress, news);
+      progress.searches.push(...searches);
+      update();
     },
   });
-  aktualisieren();
+  update();
   try {
-    const protokoll = await lauf.starten();
-    einstellungen.letzterLauf = {
-      beendet: protokoll.beendet, ergebnis: protokoll.ergebnis, art,
-      ok: protokoll.suchen.filter((suche) => suche.status === 'ok').length, gesamt: protokoll.suchen.length,
-    };
-    if (protokoll.ergebnis === 'gesperrt') {
-      einstellungen.gesperrtBis = new Date(Date.now() + SPERRPAUSE_STUNDEN * 3600000).toISOString();
-      stand.meldung = 'YouTube hat eine Sicherheitsabfrage gezeigt. Die App umgeht sie nicht und macht einen Tag Pause.';
+    const { outcome, finished, searches } = await run.start();
+    const ok = searches.filter(({ status }) => status === 'ok').length;
+    settings.update({ lastRun: { finished, outcome, ok, count: searches.length } });
+    if (outcome === 'blocked') {
+      settings.update({ pausedUntil: new Date(Date.now() + PAUSE_AFTER_SECURITY_CHECK).toISOString() });
+      say('message_security_check');
     }
-  } catch (fehler) {
-    stand.meldung = `Die Messung ist fehlgeschlagen: ${fehler.message}`;
+  } catch (error) {
+    say('message_run_failed', { reason: error.message });
   }
-  lauf = null;
-  stand.phase = 'bereit';
-  stand.begriff = null;
-  einstellungenSichern();
-  planen();
+  run = null;
+  Object.assign(progress, { phase: 'ready', term: null });
+  automation.plan();
 }
 
-// --- Zeitplan -------------------------------------------------------------
-function planen() {
-  clearTimeout(wecker);
-  termin = null;
-  if (einstellungen.automatik) {
-    const letzter = einstellungen.letzteAutomatik ? new Date(einstellungen.letzteAutomatik) : null;
-    const gesperrt = einstellungen.gesperrtBis ? new Date(einstellungen.gesperrtBis) : null;
-    const ab = gesperrt && gesperrt > new Date() ? gesperrt : new Date();
-    termin = naechsterTermin(ab, letzter);
-    wecker = setTimeout(automatischMessen, termin - Date.now());
+function setAutomatic(on) {
+  settings.update({ automatic: !!on });
+  automation.plan();
+}
+
+/** Whoever has not seen the notice before the first measurement gets it in the window. */
+function afterNotice(action) {
+  if (settings.values.noticeRead) return action();
+  update();  // resets the tick in the menu
+  return window.show();
+}
+
+async function quit() {
+  if (quitting) return;
+  quitting = true;
+  if (run) {
+    run.cancel('quit');
+    await new Promise((done) => setTimeout(done, 400));  // let the run save its record
   }
-  aktualisieren();
+  app.quit();
 }
 
-function automatischMessen() {
-  if (!einstellungen.automatik || lauf) return planen();
-  // Der Rechner hat geschlafen und den Termin um mehr als zehn Minuten verpasst
-  if (termin && Date.now() - termin > 10 * 60000) return planen();
-  if (powerMonitor.isOnBatteryPower()) {  // Akku schonen, in 20 Minuten erneut sehen
-    termin = new Date(Date.now() + 20 * 60000);
-    wecker = setTimeout(automatischMessen, 20 * 60000);
-    return aktualisieren();
-  }
-  einstellungen.letzteAutomatik = new Date().toISOString();
-  einstellungenSichern();
-  messen('messung', 'automatisch');
+function restartAfterUpdate() {
+  const options = process.argv.slice(1).filter((option) => option !== '--background');
+  app.relaunch({ args: window.visible ? options : [...options, '--background'] });
+  quit();
 }
 
-function automatikSetzen(an) {
-  einstellungen.automatik = !!an;
-  einstellungenSichern();
-  planen();
+// --- Commands of the user interface --------------------------------------------
+async function chooseFolder() {
+  if (run) return;
+  const { canceled, filePaths } = await dialog.showOpenDialog(window.window, {
+    title: texts.choose_folder_title, defaultPath: settings.values.folder, properties: ['openDirectory', 'createDirectory'],
+  });
+  if (!canceled && filePaths[0]) settings.update({ folder: filePaths[0] });
+  update();
 }
 
-// Nach einem Update läuft im Hintergrund noch die alte Fassung weiter. Sobald
-// das Programm auf der Platte ein anderes ist, startet sich die App neu.
-function programmstand() {
-  if (!app.isPackaged) return null;
+/** Returns null, or a text that explains what went wrong. */
+async function join({ invitation, region }) {
   try {
-    const { ino, mtimeMs, size } = originalFs.statSync(path.join(process.resourcesPath, 'app.asar'));
-    return `${ino}-${mtimeMs}-${size}`;
-  } catch {
-    return null;  // wird gerade ausgetauscht
+    await connection.join(String(invitation), String(region));
+    update();
+    return null;
+  } catch (error) {
+    const { key, values } = error.reason === 'wrong_code' ? { key: 'error_wrong_code' } : explain(error);
+    return format(texts[key], values);
   }
 }
-const programmBeimStart = programmstand();
-let programmZuletzt = programmBeimStart;
 
-function nachUpdateNeustarten() {
-  const jetzt = programmstand();
-  const fertig = jetzt && jetzt === programmZuletzt;  // zweimal gleich: Installation ist durch
-  programmZuletzt = jetzt;
-  if (lauf || beenden || !fertig || jetzt === programmBeimStart) return;
-  const sichtbar = fenster && !fenster.isDestroyed() && fenster.isVisible();
-  app.relaunch({ args: process.argv.slice(1).filter((wert) => wert !== '--im-hintergrund').concat(sichtbar ? [] : ['--im-hintergrund']) });
-  ganzBeenden();
-}
-
-async function ganzBeenden() {
-  if (beenden) return;
-  beenden = true;
-  if (lauf) {
-    lauf.abbrechen('beendet');
-    await new Promise((weiter) => setTimeout(weiter, 400));  // Protokoll sichern lassen
+async function leave() {
+  const { response } = await dialog.showMessageBox(window.window, {
+    type: 'question', message: texts.leave_question, detail: texts.leave_details, buttons: [texts.leave_confirm, texts.cancel],
+    defaultId: 1, cancelId: 1,
+  });
+  if (response !== 0) return;
+  try {
+    await connection.leave();
+    say('message_left');
+  } catch (error) {
+    const { key, values } = explain(error);
+    say('message_leave_failed', { reason: format(texts[key], values) });
   }
-  app.quit();
 }
 
-// --- Start ----------------------------------------------------------------
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
+const commands = {
+  texts: () => texts,
+  state,
+  measure: () => { measure('measurement', 'manual'); },
+  compare: () => { measure('comparison', 'manual'); },
+  cancel: () => run?.cancel(),
+  automatic: setAutomatic,
+  watch: (on) => { settings.update({ watch: !!on }); update(); },
+  'show-folder': () => { fs.mkdirSync(settings.values.folder, { recursive: true }); shell.openPath(settings.values.folder); },
+  'choose-folder': chooseFolder,
+  join,
+  leave,
+  sending: (on) => { connection.setSending(on); update(); },
+  'notice-read': () => { settings.update({ noticeRead: true }); update(); },
+  quit,
+};
+
+// --- Start ------------------------------------------------------------------------
+async function runTest() {
+  if (test.invitation) await connection.join(test.invitation, '').catch((error) => console.log('Joining failed:', error.message));
+  await measure(test.run, 'test');
+  await new Promise((done) => setTimeout(done, 1500));  // let the outbox finish
+  await quit();
+}
+
+function start() {
+  app.setAppUserModelId('de.schieflage-check.app');
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
+  const folder = app.getPath('userData');
+  texts = loadTexts(test.language ? [test.language] : app.getPreferredSystemLanguages());
+  settings = new Settings(folder);
+  if (settings.damaged) progress.message = texts.message_settings_damaged;
+  connection = new Connection({ folder, fetch: (...values) => net.fetch(...values), server: test.server, onChange: update });
+  automation = new Automation({ settings, measure: () => measure('measurement', 'automatic'), onChange: update });
+  window = new AppWindow({ settings, isQuitting: () => quitting });
+  tray = new TrayIcon({ texts, actions: {
+    open: () => { settings.update({ watch: true }); window.show(); update(); }, cancel: () => run?.cancel(), quit,
+    measure: () => afterNotice(commands.measure), setAutomatic: (on) => afterNotice(() => setAutomatic(on)),
+  } });
+  for (const [name, command] of Object.entries(commands)) ipcMain.handle(name, (_event, value) => command(value));
+
+  const checkForUpdate = watchForUpdates({ mayRestart: () => !run && !quitting, restart: restartAfterUpdate });
+  app.on('second-instance', () => { window.show(); checkForUpdate(); });
+  powerMonitor.on('suspend', () => run?.cancel('standby'));
+  powerMonitor.on('resume', () => { automation.plan(); connection.sendWaiting(); });
+
+  console.log(`Schieflage-Check ${app.getVersion()}, measurement version ${measurementVersion()}, plan ${plan.version}`);
+  automation.plan();
+  connection.sendWaiting();
+  if (!process.argv.includes('--background')) window.show();
+  if (test.run) runTest();
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on('window-all-closed', () => { /* keeps running in the background */ });
+  app.on('before-quit', () => { quitting = true; });
+  app.whenReady().then(start);
 } else {
-  app.on('second-instance', () => {
-    fensterZeigen();
-    nachUpdateNeustarten();
-    setTimeout(nachUpdateNeustarten, 1500);
-  });
-  app.on('window-all-closed', () => { /* läuft im Hintergrund weiter */ });
-  app.on('before-quit', () => { beenden = true; });
-
-  app.whenReady().then(() => {
-    app.setAppUserModelId('de.schieflage-check.app');
-    Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
-    session.defaultSession.setSpellCheckerEnabled(false);
-    einstellungenLaden();
-    verbindung = new Verbindung({ profil: app.getPath('userData'), holen: (...a) => net.fetch(...a), server: testserver, beiAenderung: aktualisieren });
-    try {
-      symbol = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', 'build', 'leiste.png')));
-      symbol.on('click', fensterZeigen);
-    } catch (fehler) {
-      console.error('Kein Leistensymbol möglich:', fehler.message);
-    }
-    ipcMain.handle('stand', zustand);
-    ipcMain.handle('messen', () => { messen('messung', 'von Hand'); });
-    ipcMain.handle('vergleichen', () => { messen('vergleich', 'von Hand'); });
-    ipcMain.handle('abbrechen', () => { if (lauf) lauf.abbrechen(); });
-    ipcMain.handle('automatik', (_, an) => automatikSetzen(an));
-    ipcMain.handle('zuschauen', (_, an) => { einstellungen.zuschauen = !!an; einstellungenSichern(); aktualisieren(); });
-    ipcMain.handle('ordner-zeigen', () => { fs.mkdirSync(einstellungen.ordner, { recursive: true }); shell.openPath(einstellungen.ordner); });
-    ipcMain.handle('ordner-waehlen', async () => {
-      if (lauf) return;
-      const wahl = await dialog.showOpenDialog(fenster, {
-        title: 'Ordner für die Messungen', defaultPath: einstellungen.ordner,
-        properties: ['openDirectory', 'createDirectory'],
-      });
-      if (wahl.canceled || !wahl.filePaths[0]) return;
-      einstellungen.ordner = wahl.filePaths[0];
-      einstellungenSichern();
-      aktualisieren();
-    });
-    ipcMain.handle('anmelden', async (_, { einladung, region }) => {
-      try {
-        await verbindung.anmelden(String(einladung), String(region));
-        aktualisieren();
-        return null;
-      } catch (fehler) {
-        if (fehler.grund === 'einladung') return 'Dieser Einladungscode gilt nicht oder wurde schon benutzt.';
-        return fehler.status ? `Der Server hat abgelehnt (${fehler.grund || fehler.status}).` : 'Der Server ist gerade nicht erreichbar.';
-      }
-    });
-    ipcMain.handle('hinweis-gelesen', () => { einstellungen.hinweisGelesen = true; einstellungenSichern(); aktualisieren(); });
-    ipcMain.handle('abmelden', async () => {
-      const { response } = await dialog.showMessageBox(fenster, {
-        type: 'question', buttons: ['Teilnahme beenden', 'Abbrechen'], defaultId: 1, cancelId: 1,
-        message: 'Teilnahme beenden?',
-        detail: 'Der Server löscht deinen Namen und dein Bundesland und nimmt nichts mehr von dieser Station an. '
-          + 'Schon gelieferte Suchergebnisse bleiben ohne deinen Namen erhalten. '
-          + 'Zum Wiedereinstieg brauchst du einen neuen Einladungscode.',
-      });
-      if (response !== 0) return;
-      try {
-        await verbindung.abmelden();
-        stand.meldung = 'Deine Teilnahme ist beendet. Gemessen wird nur noch für dich auf diesem Rechner.';
-      } catch (fehler) {
-        verbindung.merken(fehler);
-        stand.meldung = `Das Abmelden hat nicht geklappt. ${verbindung.fehler}`;
-      }
-      aktualisieren();
-    });
-    ipcMain.handle('senden', (_, an) => { verbindung.sendenSetzen(an); aktualisieren(); });
-    ipcMain.handle('beenden', () => ganzBeenden());
-    powerMonitor.on('suspend', () => { if (lauf) lauf.abbrechen('durch Ruhezustand unterbrochen'); });
-    powerMonitor.on('resume', () => { planen(); verbindung.leeren(); });
-    console.log(`Schieflage-Check ${app.getVersion()} · Messversion ${messversion()} · ${isoBerlin()}`);
-    planen();
-    if (!process.argv.includes('--im-hintergrund')) fensterZeigen();
-    setInterval(nachUpdateNeustarten, 20000);
-    verbindung.leeren();
-    if (testseite && parameter('testlauf')) {
-      const vorher = testserver && parameter('testcode') ? verbindung.anmelden(parameter('testcode'), 'Hessen') : Promise.resolve();
-      vorher.catch((fehler) => console.log('Anmeldung:', fehler.message))
-        .then(() => messen(parameter('testlauf') === 'vergleich' ? 'vergleich' : 'messung', 'Test'))
-        .then(() => new Promise((weiter) => setTimeout(weiter, 1500))).then(ganzBeenden);
-    }
-  });
+  app.quit();
 }

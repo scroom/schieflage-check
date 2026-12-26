@@ -1,0 +1,229 @@
+"""Administration of the server. On the server call it as "schieflage COMMAND".
+
+Daily work:
+  invite "Anna, Hamburg"        create an invitation code
+  stations                      all stations with their last delivery
+  open                          suspicious deliveries waiting for a decision
+  decide 123 yes|no "reason"    use this delivery in the analysis, or not
+  findings [--days 7]           everything the checks noted
+
+Now and then:
+  block STATION "reason"        accept nothing more; the data stays
+  unblock STATION
+  forget STATION                remove name and region (someone has left)
+  verify                        recalculate the whole archive
+
+Runs by itself:
+  close-day                     compare stations, seal the day, make a backup copy
+  watch [--mail ADDRESS]        report stations that have gone quiet
+"""
+
+import argparse
+import secrets
+import subprocess
+import sys
+from datetime import timedelta
+from email.message import EmailMessage
+from zoneinfo import ZoneInfo
+
+from ..core.chain import GENESIS
+from ..core.clock import local_text, parse_time, to_text
+from .api import create_app, plan_file, read_plan
+from .checks import FORMAL
+from .comparison import compare_stations
+from .intake import code_hash
+from .signing import sign
+
+INVITATION_DAYS = 30
+PERMANENT_PREFIX = "Permanent"   # stations with such a name must deliver around the clock
+QUIET_AFTER = timedelta(days=3)
+PERMANENT_QUIET_AFTER = timedelta(hours=12)
+INCOMPLETE_SHARE = 0.2           # from this share of incomplete runs a station is reported
+INCOMPLETE_MIN_RUNS = 5
+NOT_FORMAL = "finding NOT IN ({})".format(", ".join(f"'{name}'" for name in sorted(FORMAL)))
+
+
+# --- Queries --------------------------------------------------------------
+
+def station_overview(db):
+    return db.execute(f"""
+        SELECT s.*, MAX(d.received) AS last, COUNT(d.number) AS deliveries,
+               (SELECT COUNT(DISTINCT f.number) FROM findings f JOIN deliveries x USING (number)
+                WHERE x.station = s.station AND {NOT_FORMAL}) AS suspicious
+        FROM stations s LEFT JOIN deliveries d USING (station)
+        GROUP BY s.station ORDER BY s.registered""").fetchall()
+
+
+def incomplete_runs(db, now, days=14):
+    """{station: (incomplete, all)} for planned runs of the last days.
+
+    Whoever announces a run and delivers only what they like should be noticed.
+    Single gaps are normal (standby, cancelled, security check by YouTube)."""
+    counts = {}
+    for row in db.execute("""
+            SELECT a.station, a.expected, COUNT(d.number) AS delivered
+            FROM assignments a LEFT JOIN deliveries d USING (assignment)
+            WHERE a.planned = 1 AND a.issued > ? AND a.valid_until < ? GROUP BY a.assignment""",
+                          (to_text(now - timedelta(days=days)), to_text(now - timedelta(days=1)))):
+        incomplete, total = counts.get(row["station"], (0, 0))
+        counts[row["station"]] = (incomplete + (row["delivered"] < row["expected"]), total + 1)
+    return counts
+
+
+def open_cases(db):
+    return db.execute(f"""
+        SELECT d.number, d.station, d.term, d.measured, GROUP_CONCAT(f.finding, ', ') AS findings
+        FROM deliveries d JOIN findings f USING (number)
+        WHERE {NOT_FORMAL} AND d.number NOT IN (SELECT number FROM decisions)
+        GROUP BY d.number ORDER BY d.number""").fetchall()
+
+
+def quiet_stations(db, now):
+    def limit(row):
+        return PERMANENT_QUIET_AFTER if row["name"].startswith(PERMANENT_PREFIX) else QUIET_AFTER
+    return [row for row in station_overview(db)
+            if not row["blocked"] and now - parse_time(row["last"] or row["registered"]) > limit(row)]
+
+
+# --- Commands ---------------------------------------------------------------
+
+class Admin:
+    def __init__(self, app, plan):
+        self.storage, self.key, self.plan = app.storage, app.key, plan
+        self.zone = plan["market"]["timezone"]
+
+    def invite(self, args):
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        code = "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
+        now = self.storage.clock()
+        with self.storage.connect(writing=True) as db:
+            db.execute("INSERT INTO invitations VALUES (?, ?, ?, ?, NULL)",
+                       (code_hash(code), args.name, to_text(now), to_text(now + timedelta(days=INVITATION_DAYS))))
+        print(f"Invitation for {args.name}: {code}")
+        print(f"Valid for {INVITATION_DAYS} days and only once. The code itself is not stored.")
+        return code
+
+    def stations(self, _):
+        with self.storage.connect() as db:
+            gaps = incomplete_runs(db, self.storage.clock())
+            for row in station_overview(db):
+                incomplete, total = gaps.get(row["station"], (0, 0))
+                print(f"{row['station']}  {row['name'][:24]:24}  {row['region'] or '-':22}  "
+                      f"{row['deliveries']:6} deliveries, {row['suspicious']} suspicious, "
+                      f"{incomplete} of {total} runs incomplete, last {local_text(row['last'], self.zone)}"
+                      f"{'  BLOCKED' if row['blocked'] else ''}")
+
+    def open(self, _):
+        with self.storage.connect() as db:
+            for row in open_cases(db):
+                print(f"No. {row['number']}  {row['station']}  {local_text(row['measured'], self.zone)}  "
+                      f"{row['term'][:22]:22}  {row['findings']}")
+
+    def decide(self, args):
+        with self.storage.connect(writing=True) as db:
+            if not db.execute("SELECT 1 FROM deliveries WHERE number = ?", (args.number,)).fetchone():
+                sys.exit(f"There is no delivery {args.number}.")
+            db.execute("INSERT INTO decisions (number, time, use, reason) VALUES (?, ?, ?, ?)",
+                       (args.number, self.storage.now(), int(args.use == "yes"), args.reason))
+        print(f"Delivery {args.number} will {'' if args.use == 'yes' else 'not '}be used: {args.reason}")
+
+    def findings(self, args):
+        since = to_text(self.storage.clock() - timedelta(days=args.days))
+        with self.storage.connect() as db:
+            for row in db.execute("SELECT f.*, d.station, d.term FROM findings f JOIN deliveries d USING (number) "
+                                  "WHERE f.time > ? ORDER BY f.id", (since,)):
+                print(f"{local_text(row['time'], self.zone)}  {row['station']}  No. {row['number']}  "
+                      f"{row['term'][:22]:22}  {row['finding']}  {row['details'] or ''}")
+
+    def _change_station(self, station, statement, *values):
+        with self.storage.connect(writing=True) as db:
+            if not db.execute(statement, (*values, station)).rowcount:
+                sys.exit(f"There is no station {station}.")
+
+    def block(self, args):
+        self._change_station(args.station, "UPDATE stations SET blocked = ?, reason = ? WHERE station = ?",
+                             self.storage.now(), args.reason)
+        print(f"{args.station} is blocked.")
+
+    def unblock(self, args):
+        self._change_station(args.station, "UPDATE stations SET blocked = NULL, reason = NULL WHERE station = ?")
+        print(f"{args.station} may deliver again.")
+
+    def forget(self, args):
+        self._change_station(args.station, "UPDATE stations SET region = NULL WHERE station = ?")
+        with self.storage.connect(writing=True) as db:
+            self.storage.forget_station(db, args.station)
+        print(f"{args.station}: name and region removed. The backup copy is renewed tonight.")
+
+    def verify(self, _):
+        problems = self.storage.verify()
+        if problems:
+            sys.exit("\n".join(problems))
+        print("The archive is intact: hash chain, files and seals match.")
+
+    def close_day(self, _):
+        now = self.storage.clock()
+        for outlier in compare_stations(self.storage, self.plan, now - timedelta(days=2)):
+            print(f"Suspicious: {outlier.station}, {outlier.term}, window {outlier.window}: "
+                  f"only {outlier.shared:g} shared results (delivery {outlier.number})")
+        yesterday = (now.astimezone(ZoneInfo(self.zone)) - timedelta(days=1)).strftime("%Y-%m-%d")
+        with self.storage.connect(writing=True) as db:
+            for station, (incomplete, total) in incomplete_runs(db, now).items():
+                if total >= INCOMPLETE_MIN_RUNS and incomplete / total > INCOMPLETE_SHARE:
+                    print(f"Suspicious: {station}, {incomplete} of {total} announced runs are incomplete")
+            waiting = len(open_cases(db))
+            if waiting:
+                print(f"{waiting} suspicious deliveries wait for a decision: schieflage open")
+            if not db.execute("SELECT 1 FROM seals WHERE day = ?", (yesterday,)).fetchone():
+                last = db.execute("SELECT number, link FROM deliveries ORDER BY number DESC LIMIT 1").fetchone()
+                number, link = (last["number"], last["link"]) if last else (0, GENESIS)
+                db.execute("INSERT INTO seals VALUES (?, ?, ?, ?, ?)",
+                           (yesterday, number, link, to_text(now), sign(self.key, f"{yesterday}|{number}|{link}")))
+                print(f"Seal {yesterday}: {number} deliveries, {link}")
+        self.storage.back_up()
+
+    def watch(self, args):
+        with self.storage.connect() as db:
+            quiet = quiet_stations(db, self.storage.clock())
+        if not quiet:
+            return print("All stations are delivering.")
+        report = "\n".join(f"{row['name']} ({row['station']}): last delivery {local_text(row['last'], self.zone)}"
+                           for row in quiet)
+        print(report)
+        if args.mail:
+            mail = EmailMessage()
+            mail["Subject"] = f"Schieflage-Check: {len(quiet)} station(s) quiet"
+            mail["To"] = mail["From"] = args.mail
+            mail.set_content("These stations have not delivered for a while:\n\n" + report)
+            subprocess.run(["/usr/sbin/sendmail", "-t"], input=mail.as_bytes(), check=True)
+
+
+def parse_arguments(arguments):
+    parser = argparse.ArgumentParser(prog="schieflage", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
+    commands.add_parser("invite").add_argument("name")
+    for name in ("stations", "open", "verify", "close-day"):
+        commands.add_parser(name)
+    decide = commands.add_parser("decide")
+    decide.add_argument("number", type=int)
+    decide.add_argument("use", choices=["yes", "no"])
+    decide.add_argument("reason")
+    commands.add_parser("findings").add_argument("--days", type=int, default=7)
+    block = commands.add_parser("block")
+    block.add_argument("station")
+    block.add_argument("reason")
+    for name in ("unblock", "forget"):
+        commands.add_parser(name).add_argument("station")
+    commands.add_parser("watch").add_argument("--mail")
+    return parser.parse_args(arguments)
+
+
+def main(arguments=None):
+    args = parse_arguments(arguments)
+    admin = Admin(create_app(), read_plan(plan_file()))
+    getattr(admin, args.command.replace("-", "_"))(args)
+
+
+if __name__ == "__main__":
+    main()

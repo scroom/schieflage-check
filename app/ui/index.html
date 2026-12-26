@@ -1,83 +1,92 @@
 <!doctype html>
-<html lang="de">
+<!-- Texts come from locales/: data-text names the key of the text. -->
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:">
 <title>Schieflage-Check</title>
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div class="marke" aria-hidden="true"><span></span></div>
-  <div class="kopf">
+  <div class="logo" aria-hidden="true"><span></span></div>
+  <div class="heading">
     <h1>Schieflage-Check</h1>
-    <p id="zeile" role="status">Wird geladen …</p>
+    <p id="status" role="status" data-text="loading"></p>
   </div>
-  <button id="haupt" class="haupt">Jetzt messen</button>
+  <button id="measure" class="primary" data-text="measure_now"></button>
 </header>
-<div role="alert"><p id="meldung" class="meldung" hidden></p></div>
+<div role="alert"><p id="message" class="message" hidden></p></div>
 <main>
-  <section class="schau" aria-label="Zuschauen">
-    <div class="rahmen">
-      <img id="bild" alt="Aktuelles Bild des unsichtbaren Browsers" hidden>
-      <div id="leer"><strong id="leer-titel"></strong><span id="leer-text"></span></div>
+  <section class="view" aria-labelledby="watch-label">
+    <div class="frame">
+      <img id="frame" alt="" hidden>
+      <div id="empty"><strong id="empty-title"></strong><span id="empty-text"></span></div>
     </div>
-    <label class="schalter"><input type="checkbox" id="zuschauen"><span>Zuschauen</span>
-      <small>Zeigt, was die App gerade aufruft. Die Messung bleibt davon unberührt.</small></label>
+    <label class="switch"><input type="checkbox" id="watch"><span id="watch-label" data-text="watch"></span>
+      <small data-text="watch_details"></small></label>
   </section>
-  <section class="liste" aria-label="Suchbegriffe">
-    <h2 id="listentitel">Suchbegriffe</h2>
-    <ol id="begriffe"></ol>
+  <section class="terms" aria-labelledby="terms-title">
+    <h2 id="terms-title" data-text="terms"></h2>
+    <ol id="terms"></ol>
   </section>
 </main>
 <footer>
-  <label class="schalter"><input type="checkbox" id="automatik"><span>Automatisch messen</span>
-    <small>Viermal am Tag, solange die App läuft. Im Akkubetrieb wartet sie.</small></label>
-  <div class="ordner">
-    <p id="teilnahme"></p>
-    <div class="knoepfe">
-      <button id="mitmachen" class="link">Ergebnisse übertragen …</button>
-      <button id="abmelden" class="link" hidden>Teilnahme beenden …</button>
+  <label class="switch"><input type="checkbox" id="automatic"><span data-text="automatic"></span>
+    <small data-text="automatic_details"></small></label>
+  <div class="storage">
+    <p id="sending"></p>
+    <div class="buttons">
+      <button id="sending-button" class="link"></button>
+      <button id="leave" class="link" data-text="leave" hidden></button>
     </div>
-    <code id="ordner"></code>
-    <div class="knoepfe">
-      <button id="ordner-zeigen">Ordner öffnen</button>
-      <button id="ordner-waehlen">Ordner ändern</button>
-      <button id="vergleichen" title="Misst jeden Begriff gleichzeitig unsichtbar und zweimal in sichtbaren Fenstern">Vergleichslauf</button>
-      <button id="beenden">Beenden</button>
+    <code id="folder"></code>
+    <div class="buttons">
+      <button id="show-folder" data-text="show_folder"></button>
+      <button id="choose-folder" data-text="choose_folder"></button>
+      <button id="compare" data-text="compare"></button>
+      <button id="quit" data-text="quit"></button>
     </div>
     <span id="version"></span>
   </div>
 </footer>
-<dialog id="hinweis" aria-labelledby="hinweis-titel">
-  <div class="text">
-    <h2 id="hinweis-titel">Bevor du das erste Mal misst</h2>
-    <p>Die App ruft automatisch Suchseiten von YouTube auf. <strong>Die Nutzungsbedingungen von YouTube erlauben automatisierte Abfragen nicht ohne Zustimmung.</strong></p>
-    <p>Die App nutzt dabei deinen Internetanschluss, aber keines deiner Konten. Es kann passieren, dass YouTube dir danach zeitweise Sicherheitsabfragen zeigt.</p>
-    <p>Ob du die App benutzt, entscheidest du selbst.</p>
-    <div class="knoepfe"><button id="hinweis-ok" class="haupt">Verstanden, weiter</button><button id="hinweis-nein">Abbrechen</button></div>
+
+<dialog id="notice" aria-labelledby="notice-title">
+  <div class="content">
+    <h2 id="notice-title" data-text="notice_title"></h2>
+    <p data-text="notice_terms_of_use"></p>
+    <p data-text="notice_connection"></p>
+    <p data-text="notice_choice"></p>
+    <div class="buttons">
+      <button id="notice-ok" class="primary" data-text="notice_ok"></button>
+      <button id="notice-cancel" data-text="cancel"></button>
+    </div>
   </div>
 </dialog>
-<dialog id="dialog" aria-labelledby="dialog-titel">
-  <form id="anmeldung">
-    <h2 id="dialog-titel">Ergebnisse übertragen</h2>
-    <p>Damit deine Messungen in die gemeinsame Auswertung kommen, brauchst du einen Einladungscode.</p>
+
+<!-- If the meaning of these texts changes, raise CONSENT_VERSION in src/connection.js. -->
+<dialog id="join" aria-labelledby="join-title">
+  <form id="join-form" class="content">
+    <h2 id="join-title" data-text="join_title"></h2>
+    <p data-text="join_intro"></p>
     <dl>
-      <dt>Übertragen wird</dt>
-      <dd>zu jeder Suche der App: Suchbegriff, Uhrzeit, die Trefferseite von YouTube, die Reihenfolge der Treffer, in Stichproben das Bild der Trefferseite; dazu App- und Browserversion, Betriebssystem und das Bundesland, wenn du es angibst.</dd>
-      <dt>Nicht übertragen wird</dt>
-      <dd>alles, was du selbst am Rechner machst: Browser, Verlauf, Konten und Dateien. Die App liest davon nichts und öffnet für jede Suche einen eigenen, leeren Browser. Deine IP-Adresse speichert unser Server nicht.</dd>
-      <dt>Aufhören kannst du jederzeit</dt>
-      <dd>mit „Teilnahme beenden“. Dann löscht der Server deinen Namen und dein Bundesland. Die schon gelieferten Suchergebnisse bleiben ohne deinen Namen erhalten, weil die Auswertung sonst nachträglich veränderbar wäre.</dd>
-      <dt>Gut zu wissen</dt>
-      <dd>Wir sehen, unter welchem Namen wir dich eingeladen haben und wann deine Station misst. Die Nutzungsbedingungen von YouTube erlauben automatisierte Abfragen nicht ohne Zustimmung.</dd>
+      <dt data-text="join_sent_title"></dt><dd data-text="join_sent"></dd>
+      <dt data-text="join_not_sent_title"></dt><dd data-text="join_not_sent"></dd>
+      <dt data-text="join_leave_title"></dt><dd data-text="join_leave"></dd>
+      <dt data-text="join_know_title"></dt><dd data-text="join_know"></dd>
     </dl>
-    <label>Einladungscode <input id="code" autocomplete="off" spellcheck="false" required placeholder="XXXX-XXXX-XXXX-XXXX"></label>
-    <label>Bundesland <select id="region"><option value="">keine Angabe</option></select></label>
-    <p id="anmeldefehler" class="meldung" role="alert" hidden></p>
-    <div class="knoepfe"><button type="submit" class="haupt">Zustimmen und verbinden</button><button type="button" id="schliessen">Abbrechen</button></div>
+    <label><span data-text="join_code"></span>
+      <input id="invitation" autocomplete="off" spellcheck="false" required placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+    <label><span data-text="join_region"></span>
+      <select id="region"><option value="" data-text="join_no_region"></option></select></label>
+    <p id="join-error" class="message" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="submit" class="primary" data-text="join_confirm"></button>
+      <button type="button" id="join-cancel" data-text="cancel"></button>
+    </div>
   </form>
 </dialog>
+<script src="texts.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

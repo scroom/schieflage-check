@@ -1,0 +1,74 @@
+/* Deliberately no party colours: teal and grey. */
+:root {
+  color-scheme: light dark;
+  --background: #f5f6f4; --surface: #ffffff; --text: #1d2726; --quiet: #5a6665;
+  --line: #d5dad7; --accent: #14535a; --on-accent: #ffffff; --warning: #8a4b08; --warning-background: #fbefdc;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --background: #171c1c; --surface: #202727; --text: #e8eceb; --quiet: #a2adab;
+    --line: #364040; --accent: #7cc0c4; --on-accent: #10201f; --warning: #f2c078; --warning-background: #3a2c17; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--background); color: var(--text);
+  font: 15px/1.45 system-ui, "Segoe UI", Ubuntu, Cantarell, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 18px 24px 14px; }
+.heading { flex: 1; min-width: 0; }
+h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+p { margin: 0; }
+#status { color: var(--quiet); }
+.logo { width: 40px; height: 40px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+.logo span { width: 24px; height: 4px; border-radius: 2px; background: var(--on-accent); transform: rotate(-14deg); transition: transform .8s ease; }
+body.running .logo span { animation: tilt 2.4s ease-in-out infinite; }
+@keyframes tilt { 50% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { body.running .logo span { animation: none; } }
+button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; padding: 9px 18px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.message { margin: 0 24px 12px; padding: 10px 14px; border-radius: 7px; background: var(--warning-background); color: var(--warning); }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; padding: 0 24px; }
+.view { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.frame { flex: 1; min-height: 160px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface);
+  overflow: hidden; display: grid; place-items: center; position: relative; }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#empty { display: grid; gap: 4px; text-align: center; padding: 24px; max-width: 42ch; }
+#empty span { color: var(--quiet); }
+.switch { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; cursor: pointer; }
+.switch input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.switch span { font-weight: 600; }
+.switch small { grid-column: 2; color: var(--quiet); font-size: 13px; }
+.terms { min-height: 0; overflow: auto; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+li:last-child { border-bottom: 1px solid var(--line); }
+li b { font-weight: 500; }
+li span { color: var(--quiet); text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+li.current b { font-weight: 650; color: var(--accent); }
+li.failed span { color: var(--warning); }
+footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 24px; align-items: start;
+  margin-top: 16px; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
+.storage { display: grid; gap: 6px; font-size: 13px; color: var(--quiet); }
+code { font: 12.5px/1.4 ui-monospace, "Ubuntu Mono", Consolas, monospace; overflow-wrap: anywhere; color: var(--text); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  body { height: auto; }
+  main, footer { grid-template-columns: minmax(0, 1fr); }
+  .frame { min-height: 260px; }
+}
+button.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+dialog { width: min(660px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--text); padding: 24px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog .content { display: grid; gap: 14px; }
+dialog h2 { font-size: 18px; margin: 0; color: var(--text); }
+#join-form dl { margin: 0; font-size: 14px; }
+#join-form dt { font-weight: 600; }
+#join-form dd { margin: 2px 0 10px; color: var(--quiet); }
+#join-form label { display: grid; gap: 4px; font-weight: 600; }
+#join-form .message { margin: 0; }
+input:not([type=checkbox]), select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--background); color: var(--text); }
+#invitation { font-family: ui-monospace, "Ubuntu Mono", Consolas, monospace; text-transform: uppercase; }

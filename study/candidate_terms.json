@@ -1,0 +1,7 @@
+{
+  "A": ["Politik", "Politik aktuell", "Nachrichten", "Bundestag", "Bundesregierung", "Demokratie", "Wahl",
+        "Deutschland Politik"],
+  "B": ["Migration", "Innere Sicherheit", "Wirtschaft", "Steuern", "Rente", "Mindestlohn", "Klimaschutz",
+        "Energiewende", "Mieten", "Bürgergeld", "Bildung", "Pflege", "Ukraine", "Bundeswehr"],
+  "C": ["CDU", "CSU", "SPD", "Grüne", "AfD", "Die Linke", "FDP", "BSW"]
+}

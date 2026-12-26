@@ -1,0 +1,24 @@
+[project]
+name = "schieflage"
+version = "0.4.0"
+description = "Measures which videos YouTube shows for political search terms"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.11"
+dependencies = ["cryptography>=41", "flask>=3.0"]
+
+[project.optional-dependencies]
+analysis = ["numpy>=1.24", "pandas>=2.0"]
+dev = ["numpy>=1.24", "pandas>=2.0", "pillow", "pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["schieflage", "schieflage.core", "schieflage.server", "schieflage.analysis"]
+package-data = { "schieflage.core" = ["*.js"], "schieflage.server" = ["templates/*.html"] }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

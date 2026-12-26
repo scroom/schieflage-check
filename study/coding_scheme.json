@@ -1,0 +1,10 @@
+{
+  "party_types": ["1", "2", "3"],
+  "commentary_type": "4",
+  "types": {"4": "Kommentar/Aktivismus", "5": "Journalistisch privat", "6": "Öffentlich-rechtlich",
+            "7": "Institution", "8": "Bildung/Erklär", "9": "Sonstiges", "99": "Nicht codierbar"},
+  "parties": {"1": "CDU", "2": "CSU", "3": "SPD", "4": "Grüne", "5": "AfD", "6": "Die Linke", "7": "FDP",
+              "8": "BSW", "9": "Sonstige Partei"},
+  "labels": {"uncoded": "Nicht codiert", "unclear_party": "Partei unklar", "no_channel": "Ohne Kanal-ID",
+             "no_leaning": "Kommentar ohne Präferenz"}
+}

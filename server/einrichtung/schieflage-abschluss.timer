@@ -1,9 +1,0 @@
-[Unit]
-Description=Schieflage-Check: Quervergleich und Tagessiegel
-
-[Timer]
-OnCalendar=*-*-* 00:20:00 Europe/Berlin
-Persistent=true
-
-[Install]
-WantedBy=timers.target

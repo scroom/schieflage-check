@@ -1,0 +1,12 @@
+[Unit]
+Description=Schieflage-Check: report stations that have gone quiet
+
+[Service]
+Type=oneshot
+User=schieflage
+Group=schieflage
+Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/schieflage/watch.conf
+WorkingDirectory=/opt/schieflage
+ExecStart=/usr/bin/python3 -m schieflage.server.admin watch $SCHIEFLAGE_WATCH
+UMask=0027
