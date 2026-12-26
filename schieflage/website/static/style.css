@@ -35,10 +35,13 @@ nav [aria-current] { text-decoration: none; }
 .on-petrol { background: var(--petrol); color: #fff; }
 .on-petrol .brand svg { fill: #fff; stroke: var(--petrol); }
 
-.hero { background: var(--petrol); color: #fff; padding: clamp(1.25rem, 2.5vw, 2.25rem) var(--edge) 0; overflow: hidden; }
-.hero h1 { max-width: 21ch; }
-.hero h1 span, .whole, td { white-space: nowrap; }
+.hero, .question { background: var(--petrol); color: #fff; }
+.hero { padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 0; }
+.question { overflow: hidden; }
+.hero h1 { max-width: 22ch; }
+.whole, td { white-space: nowrap; }
 .lead { font-size: clamp(1.2rem, 1.1rem + .5vw, 1.4rem); line-height: 1.5; margin-top: 1.25rem; max-width: 40rem; }
+.signed { font: 400 1.35rem/1.3 var(--signs); margin: 1.5rem 0 0; }
 .level { --tilt: 0deg; --bubble: 0; --filled: 16.7%; padding: clamp(3rem, 6vw, 4.5rem) 0 3rem; font-size: 1.2rem; }
 .beam { position: relative; background: var(--mist); border-radius: 4px; padding: 5.2rem .9rem .9rem; rotate: var(--tilt); }
 .beam ol { list-style: none; display: grid; grid-template-columns: repeat(20, 1fr); gap: clamp(2px, .5vw, 6px); margin: 0; padding: 0; }
