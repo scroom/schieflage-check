@@ -63,7 +63,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | Path | Content |
 |---|---|
 | `schieflage/core/` | reads a result page, assigns ranks, hash chain |
-| `schieflage/server/` | intake server and its administration |
+| `schieflage/server/` | intake server, pages for rating channels, administration |
 | `schieflage/analysis/` | import, statistics, channel coding |
 | `app/` | app for volunteers (Electron) |
 | `study/` | the study itself: terms, market, coding scheme |

@@ -4,8 +4,8 @@ Rule: once accepted, nothing is changed or deleted. Triggers in the database
 prevent accidents, the hash chain (core/chain.py) reveals intent. Judgements
 ("findings", "decisions") are kept separately and only ever added to.
 
-The only personal data are the name an invitation was made for and the region.
-Both sit in tables without this protection, so that they can be removed.
+The only personal data are the names invitations were made for and the region.
+They sit in tables without this protection, so that they can be removed.
 """
 
 import os
@@ -13,7 +13,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..core.chain import check_chain, fingerprint
+from ..core.chain import check_chain, check_ratings, fingerprint
 from ..core.clock import to_text, utc_now
 from ..core.package import package_path
 
@@ -56,11 +56,32 @@ CREATE TABLE IF NOT EXISTS decisions (
   use INTEGER NOT NULL, reason TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS seals (
   day TEXT PRIMARY KEY, last_number INTEGER NOT NULL, link TEXT NOT NULL, created TEXT NOT NULL,
+  last_rating INTEGER NOT NULL, rating_link TEXT NOT NULL,
   signature TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS raters (
+  rater TEXT PRIMARY KEY, name TEXT NOT NULL,
+  code_hash TEXT UNIQUE,           -- NULL = has left
+  trial INTEGER NOT NULL,          -- 1 = tests the questions, ratings do not count
+  invited TEXT NOT NULL, consent TEXT);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, rater TEXT NOT NULL REFERENCES raters, valid_until TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS channels (
+  channel_id TEXT PRIMARY KEY, name TEXT NOT NULL, added TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reopened (  -- each entry starts a new round for the channel
+  id INTEGER PRIMARY KEY, channel_id TEXT NOT NULL REFERENCES channels, time TEXT NOT NULL,
+  reason TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ratings (
+  number INTEGER PRIMARY KEY, rater TEXT NOT NULL REFERENCES raters,
+  channel_id TEXT NOT NULL REFERENCES channels, round INTEGER NOT NULL, trial INTEGER NOT NULL,
+  answers TEXT NOT NULL,           -- JSON, see rating.py
+  sha256 TEXT NOT NULL, received TEXT NOT NULL,
+  link TEXT NOT NULL,              -- hash chain of its own
+  UNIQUE (rater, channel_id, round));
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, time TEXT NOT NULL, event TEXT NOT NULL, station TEXT, details TEXT);
 """
-APPEND_ONLY = ("assignments", "deliveries", "screenshots", "findings", "decisions", "seals", "log")
+APPEND_ONLY = ("assignments", "deliveries", "screenshots", "findings", "decisions", "seals", "log",
+               "channels", "reopened", "ratings")
 FORGOTTEN = "(left)"
 
 
@@ -142,6 +163,7 @@ class Storage:
         with self.connect() as db:
             deliveries = db.execute("SELECT * FROM deliveries ORDER BY number").fetchall()
             problems, _ = check_chain(deliveries, db.execute("SELECT * FROM seals"))
+            problems += check_ratings(db)[0]
         for row in deliveries:
             path = self.file_path("packages", row["sha256"])
             if not path.exists():

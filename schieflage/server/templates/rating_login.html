@@ -1,0 +1,22 @@
+{% extends "rating_layout.html" %}
+{% block title %}Kanäle bewerten{% endblock %}
+{% block content %}
+<h1>Kanäle bewerten</h1>
+<p class="lead">Du bewertest YouTube-Kanäle nach festen Kriterien. Dafür brauchst du eine persönliche Einladung.</p>
+{% if problem == "wrong_code" %}<p class="problem" role="alert">Dieser Code ist nicht gültig. Prüfe bitte, ob du ihn vollständig eingegeben hast.</p>{% endif %}
+{% if problem == "consent_missing" %}<p class="problem" role="alert">Beim ersten Mal brauchen wir deine Einwilligung. Bitte setze das Häkchen.</p>{% endif %}
+<form method="post" action="/bewerten/anmelden">
+  <p><label for="code">Dein Einladungscode</label>
+  <input id="code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-IJKL-MNOP"></p>
+  <details class="consent" open>
+    <summary>Was gespeichert wird</summary>
+    <ul>
+      <li>dein Name, wie er in der Einladung steht,</li>
+      <li>deine Antworten mit Zeitpunkt. Sie lassen sich nach der Abgabe nicht mehr ändern.</li>
+    </ul>
+    <p>Veröffentlicht wird nur, wie die Kanäle insgesamt eingeordnet wurden und wie einig ihr euch wart, nie dein Name. Du kannst jederzeit aufhören. Dann wird dein Name gelöscht, deine Antworten bleiben unter einer Zufallsnummer erhalten. Mehr dazu im <a href="https://schieflage-check.de/datenschutz.html">Datenschutzhinweis</a>.</p>
+  </details>
+  <p class="choice"><input type="checkbox" id="consent" name="consent" value="1"><label for="consent">Ich bin einverstanden. (Nur beim ersten Mal nötig)</label></p>
+  <button>Anmelden</button>
+</form>
+{% endblock %}

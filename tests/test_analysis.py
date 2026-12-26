@@ -177,31 +177,6 @@ def test_krippendorffs_alpha():
     assert coding.krippendorff_alpha([["1"]]) is None
 
 
-def write_coder(path, codes):
-    coding.write_csv(path, [{"channel_id": channel, "channel_name": channel, "v1_type": code}
-                            for channel, code in codes.items()])
-
-
-def test_merging_never_overwrites_what_was_settled_by_hand(tmp_path):
-    a, b, final_path = tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "channels_final.csv"
-    write_coder(a, {"UC1": "5", "UC2": "4"})
-    write_coder(b, {"UC1": "5", "UC2": "8"})
-    coding.merge(a, b, tmp_path)
-    final = coding.read_csv(final_path)
-    assert set(final) == {"UC1"} and set(coding.read_csv(tmp_path / "conflicts.csv")) == {"UC2"}
-    final["UC2"] = dict(final["UC1"], channel_id="UC2", note="settled together")
-    coding.write_csv(final_path, final.values())
-    coding.merge(a, b, tmp_path)
-    assert coding.read_csv(final_path)["UC2"]["note"] == "settled together"
-    assert not coding.read_csv(tmp_path / "conflicts.csv")
-
-
-def test_export_does_not_overwrite_codes(tmp_path):
-    write_coder(tmp_path / "todo_A.csv", {"UC1": "5"})
-    with pytest.raises(SystemExit, match="already contains codes"):
-        coding.export(open_database(tmp_path), tmp_path, "A")
-
-
 def test_the_list_of_official_channels_has_the_expected_columns():
     with open("study/official_channels.csv", encoding="utf-8", newline="") as handle:
         assert csv.DictReader(handle).fieldnames == ["channel_id", "channel_name", "v1_type", "v2_party", "source"]

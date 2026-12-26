@@ -50,6 +50,11 @@ rebuilds the app can sign made-up data. What helps:
 | change the archive | hash chain, public seals, receipts at the stations |
 | make up results | contradictions, sample of screenshots, comparison of stations |
 
+**Raters answer questions, rules decide.** Nobody is asked whether a channel is close to a
+party. `core/rating.py` draws the conclusion from single answers with evidence, so the
+result can be recalculated and disputed. Raters see neither each other's answers nor the
+position of a channel.
+
 **Personal data.** The server knows the name an invitation was made for, the region if
 given, and when a station measures. It stores no IP addresses. When someone leaves,
 name and region are removed; the measurements stay under a random number, because
@@ -65,6 +70,8 @@ YouTube's own search API (it returns something other than the page shows).
 | station | one installation of the app |
 | run | all terms searched once, one after the other |
 | search | one term searched once |
+| rater | a person who rates channels; `trial` raters only test the questions |
+| round | a channel is rated again from the start after an objection |
 | assignment | the server's permission for one run, with its terms |
 | planned | the run counts: first one of the station in its window |
 | window | six hours in local time: 0, 6, 12 and 18 o'clock |
@@ -110,7 +117,8 @@ SHA-256 of the body, one per line (`X-Station`, `X-Time`, `X-Signature`).
 | `/api/v1/screenshot/<number>` | deliver a screenshot the server asked for |
 | `/api/v1/leave` | end the participation |
 
-Public with `GET`: `/` (status) and `/seals.json`.
+Public with `GET`: `/` (status) and `/seals.json`. The pages for raters are at `/bewerten`
+(`server/rating_pages.py`). They need a personal code and work without JavaScript.
 
 ### Findings
 

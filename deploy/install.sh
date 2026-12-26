@@ -24,6 +24,8 @@ echo "3. Program to /opt/schieflage, study plan to /etc/schieflage"
 rm -rf /opt/schieflage/schieflage
 install -d -m 755 /opt/schieflage/schieflage /etc/schieflage
 cp -r schieflage/__init__.py schieflage/core schieflage/server schieflage/website /opt/schieflage/schieflage/
+install -d -m 755 /opt/schieflage/study
+cp study/coding_scheme.json study/official_channels.csv study/media_orientation.csv /opt/schieflage/study/
 chown -R root:root /opt/schieflage && chmod -R u=rwX,go=rX /opt/schieflage
 if [ ! -e /etc/schieflage/plan.json ]; then
   install -m 644 study/plan.json /etc/schieflage/

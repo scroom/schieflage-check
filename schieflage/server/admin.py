@@ -13,8 +13,15 @@ Now and then:
   forget STATION                remove name and region (someone has left)
   verify                        recalculate the whole archive
 
+Rating channels:
+  invite-rater "Ben" [--trial]  create a personal code; ratings of a trial do not count
+  raters                        who has rated how many channels
+  channels                      how many channels are finished (never the results)
+  reopen CHANNEL "reason"       have a channel rated again, for example after an objection
+  forget-rater RATER            remove name and access (someone has left)
+
 Runs by itself:
-  close-day                     compare stations, seal the day, make a backup copy
+  close-day                     compare stations, list new channels, seal the day, back up
   watch [--mail ADDRESS]        report stations that have gone quiet
   website                       build the public website
 """
@@ -29,7 +36,9 @@ from zoneinfo import ZoneInfo
 
 from ..core.chain import GENESIS
 from ..core.clock import local_text, parse_time, to_text
+from ..core.rating import read_scheme
 from ..website.build import build as build_website
+from . import rating
 from .api import create_app, plan_file, read_plan
 from .checks import FORMAL
 from .comparison import compare_stations
@@ -87,6 +96,11 @@ def quiet_stations(db, now):
             if not row["blocked"] and now - parse_time(row["last"] or row["registered"]) > limit(row)]
 
 
+def new_code():
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+    return "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
+
+
 # --- Commands ---------------------------------------------------------------
 
 class Admin:
@@ -95,9 +109,7 @@ class Admin:
         self.zone = plan["market"]["timezone"]
 
     def invite(self, args):
-        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-        code = "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(4))
-        now = self.storage.clock()
+        code, now = new_code(), self.storage.clock()
         with self.storage.connect(writing=True) as db:
             db.execute("INSERT INTO invitations VALUES (?, ?, ?, ?, NULL)",
                        (code_hash(code), args.name, to_text(now), to_text(now + timedelta(days=INVITATION_DAYS))))
@@ -168,6 +180,7 @@ class Admin:
         for outlier in compare_stations(self.storage, self.plan, now - timedelta(days=2)):
             print(f"Suspicious: {outlier.station}, {outlier.term}, window {outlier.window}: "
                   f"only {outlier.shared:g} shared results (delivery {outlier.number})")
+        self.list_channels()
         yesterday = (now.astimezone(ZoneInfo(self.zone)) - timedelta(days=1)).strftime("%Y-%m-%d")
         with self.storage.connect(writing=True) as db:
             for station, (incomplete, total) in incomplete_runs(db, now).items():
@@ -177,12 +190,54 @@ class Admin:
             if waiting:
                 print(f"{waiting} suspicious deliveries wait for a decision: schieflage open")
             if not db.execute("SELECT 1 FROM seals WHERE day = ?", (yesterday,)).fetchone():
-                last = db.execute("SELECT number, link FROM deliveries ORDER BY number DESC LIMIT 1").fetchone()
-                number, link = (last["number"], last["link"]) if last else (0, GENESIS)
-                db.execute("INSERT INTO seals VALUES (?, ?, ?, ?, ?)",
-                           (yesterday, number, link, to_text(now), sign(self.key, f"{yesterday}|{number}|{link}")))
-                print(f"Seal {yesterday}: {number} deliveries, {link}")
+                ends = []
+                for table in ("deliveries", "ratings"):
+                    last = db.execute(f"SELECT number, link FROM {table} ORDER BY number DESC LIMIT 1").fetchone()
+                    ends += (last["number"], last["link"]) if last else (0, GENESIS)
+                message = "|".join(str(part) for part in (yesterday, *ends))
+                db.execute("INSERT INTO seals (day, last_number, link, last_rating, rating_link, created, signature) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?)", (yesterday, *ends, to_text(now), sign(self.key, message)))
+                print(f"Seal {yesterday}: {ends[0]} deliveries, {ends[2]} ratings, {ends[1]}")
         self.storage.back_up()
+
+    # Rating channels
+    def invite_rater(self, args):
+        code = new_code()
+        rating.add_rater(self.storage, args.name, code, args.trial)
+        print(f"Personal code for {args.name}: {code}")
+        print("It stays valid until the person leaves, so it has to be kept like a password. "
+              + ("Trial: the ratings do not count." if args.trial else "The code itself is not stored."))
+        return code
+
+    def raters(self, _):
+        with self.storage.connect() as db:
+            for row in db.execute("SELECT r.*, COUNT(x.number) AS ratings, MAX(x.received) AS last FROM raters r "
+                                  "LEFT JOIN ratings x USING (rater) GROUP BY rater ORDER BY invited"):
+                print(f"{row['rater']}  {row['name'][:24]:24}  {row['ratings']:4} ratings, last "
+                      f"{local_text(row['last'], self.zone)}{'  trial' if row['trial'] else ''}")
+
+    def list_channels(self):
+        added = rating.collect_channels(self.storage, self.plan, read_scheme())
+        if added:
+            print(f"{added} new channels to rate")
+
+    def channels(self, _):
+        self.list_channels()
+        needed = read_scheme()["ratings_per_channel"]
+        with self.storage.connect() as db:
+            states = [row["ratings"] for row in rating.channel_states(db, trial=False)]
+        print(f"{len(states)} channels: {sum(count >= needed for count in states)} finished, "
+              f"{sum(0 < count < needed for count in states)} begun, {states.count(0)} not yet rated")
+
+    def reopen(self, args):
+        if not rating.reopen(self.storage, args.channel, args.reason):
+            sys.exit(f"There is no channel {args.channel} on the list.")
+        print(f"{args.channel} will be rated again by everybody: {args.reason}")
+
+    def forget_rater(self, args):
+        if not rating.forget_rater(self.storage, args.rater):
+            sys.exit(f"There is no rater {args.rater}.")
+        print(f"{args.rater}: name and access removed. The backup copy is renewed tonight.")
 
     def watch(self, args):
         with self.storage.connect() as db:
@@ -211,7 +266,7 @@ def parse_arguments(arguments):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
     commands.add_parser("invite").add_argument("name")
-    for name in ("stations", "open", "verify", "close-day", "website"):
+    for name in ("stations", "open", "verify", "close-day", "website", "raters", "channels"):
         commands.add_parser(name)
     decide = commands.add_parser("decide")
     decide.add_argument("number", type=int)
@@ -223,6 +278,13 @@ def parse_arguments(arguments):
     block.add_argument("reason")
     for name in ("unblock", "forget"):
         commands.add_parser(name).add_argument("station")
+    invite_rater = commands.add_parser("invite-rater")
+    invite_rater.add_argument("name")
+    invite_rater.add_argument("--trial", action="store_true")
+    reopen = commands.add_parser("reopen")
+    reopen.add_argument("channel")
+    reopen.add_argument("reason")
+    commands.add_parser("forget-rater").add_argument("rater")
     commands.add_parser("watch").add_argument("--mail")
     return parser.parse_args(arguments)
 

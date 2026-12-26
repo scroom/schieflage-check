@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} – Schieflage-Check</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/rating.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="/bewerten"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M7.5 18.5l17-5"/></svg> Schieflage-Check</a>
+  {% if rater is defined %}<form method="post" action="/bewerten/abmelden"><button class="plain">Abmelden</button></form>{% endif %}
+</header>
+<main><article>
+{% block content %}{% endblock %}
+</article></main>
+</body>
+</html>

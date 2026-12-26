@@ -1,0 +1,66 @@
+{% extends "rating_layout.html" %}
+{% block title %}{{ "Bitte ergänzen: " if problems }}{{ channel.name }}{% endblock %}
+{% macro problem(field) %}{% if problems[field] %}<p class="problem" id="problem-{{ field }}">{{ problems[field] }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<p class="progress">{% if rater.trial %}Probelauf, deine Antworten zählen nicht für das Ergebnis. {% endif %}{{ "Das ist der letzte Kanal." if left == 1 else "Noch %d Kanäle."|format(left) }}</p>
+<h1>{{ channel.name }}</h1>
+{% if problems %}<p class="problem" role="alert">Es fehlt noch etwas. Die Stellen sind unten markiert.</p>{% endif %}
+<p><a class="open" href="https://www.youtube.com/channel/{{ channel.channel_id }}/videos" target="_blank" rel="noreferrer noopener">Kanal auf YouTube öffnen</a></p>
+<p>Sieh dir die Kanalinfo und die 20 neuesten Videos an. Bewerte nur, was dort zu sehen ist, nicht was du sonst über den Kanal weißt.</p>
+
+<form method="post" action="/bewerten" class="rating">
+  <input type="hidden" name="channel" value="{{ channel.channel_id }}">
+
+  <fieldset{% if problems.type %} aria-describedby="problem-type"{% endif %}>
+    <legend>Was für ein Kanal ist das?</legend>
+    {{ problem("type") }}
+    {% for code, label, explanation in scheme.type_choices %}
+    <div class="choice"><input type="radio" id="type-{{ code }}" name="type" value="{{ code }}"{% if form.type == code %} checked{% endif %}><label for="type-{{ code }}">{{ label }} <small>{{ explanation }}</small></label></div>
+    {% endfor %}
+    <p class="note">Mischkanäle: Es zählt, was bei den 20 neuesten Videos überwiegt.</p>
+  </fieldset>
+
+  <fieldset class="only-party">
+    <legend>Zu welcher Partei gehört er?</legend>
+    <p class="fallback">Nur ausfüllen, wenn du oben eine der ersten drei Antworten gewählt hast.</p>
+    {{ problem("party") }}
+    <select name="party" aria-label="Partei"{% if problems.party %} aria-invalid="true" aria-describedby="problem-party"{% endif %}>
+      <option value="">Bitte auswählen</option>
+      {% for code, name in scheme.parties.items() %}<option value="{{ code }}"{% if form.party == code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </fieldset>
+
+  <fieldset class="only-commentary">
+    <legend>Was trifft auf den Kanal zu?</legend>
+    <p class="fallback">Nur ausfüllen, wenn du oben „Politischer Kommentar“ gewählt hast.</p>
+    <p>Prüfe jeden Satz für sich. Kritik an einer Partei allein bedeutet noch keine Nähe zu einer anderen. Im Zweifel: „Trifft nicht zu“.</p>
+    {% for number, text in scheme.criteria %}
+    {% set field = "criterion-" ~ number %}{% set evidence = "evidence-" ~ number %}
+    <div class="criterion">
+      <p id="text-{{ number }}">{{ text }}</p>
+      {{ problem(field) }}
+      <select name="{{ field }}" aria-labelledby="text-{{ number }}"{% if problems[field] %} aria-invalid="true" aria-describedby="problem-{{ field }}"{% endif %}>
+        <option value="">Bitte auswählen</option>
+        <option value="0" class="no"{% if form[field] == "0" %} selected{% endif %}>Trifft nicht zu</option>
+        {% for code, name in scheme.parties.items() %}<option value="{{ code }}"{% if form[field] == code %} selected{% endif %}>Trifft zu: {{ name }}</option>{% endfor %}
+      </select>
+      <div class="evidence">
+        {{ problem(evidence) }}
+        <label for="{{ evidence }}">Beleg, wenn es zutrifft: Adresse eines Videos oder einer Seite</label>
+        <input id="{{ evidence }}" name="{{ evidence }}" type="url" inputmode="url" autocomplete="off" value="{{ form[evidence] or "" }}" placeholder="https://"{% if problems[evidence] %} aria-invalid="true" aria-describedby="problem-{{ evidence }}"{% endif %}>
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Zum Schluss</legend>
+    <div class="choice"><input type="checkbox" id="unsure" name="unsure" value="1"{% if form.unsure %} checked{% endif %}><label for="unsure">Ich bin mir unsicher</label></div>
+    <p><label for="note">Anmerkung (freiwillig)</label><textarea id="note" name="note" rows="3" maxlength="1000">{{ form.note or "" }}</textarea></p>
+  </fieldset>
+
+  <button>Endgültig abgeben</button>
+  <p class="note">Danach lässt sich die Antwort nicht mehr ändern. Sprich bitte nicht mit anderen über einzelne Kanäle, bevor alle fertig sind.</p>
+</form>
+{% include "rating_stop.html" %}
+{% endblock %}

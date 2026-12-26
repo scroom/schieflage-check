@@ -68,6 +68,13 @@ Enter the code in the app, measure once, then:
 All searches should have arrived without findings. `schieflage website` shows them on the
 website at once; otherwise it is updated every hour.
 
+## 5. People who rate channels
+
+    schieflage invite-rater "Your name" --trial
+
+Open `https://daten.schieflage-check.de/bewerten` and enter the code. Whom to invite and how
+to evaluate the ratings: [analysis.md](analysis.md#rating-channels).
+
 ## Every day
 
 `schieflage --help` lists all commands. Regular work is limited to `schieflage open` and

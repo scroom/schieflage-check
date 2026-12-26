@@ -2,7 +2,6 @@
 
     python -m schieflage.analysis.demo_data
     python -m schieflage.analysis.analyze --data demo --set A
-    python -m schieflage.analysis.coding agreement demo/coding/coder_A.csv demo/coding/coder_B.csv
 
 Channels are made up and results mean nothing. The data fulfils the null
 hypothesis on purpose: every channel appears about as often as its uploads
@@ -24,15 +23,9 @@ START, DAYS, HOURS = datetime(2027, 3, 1, 7, 30), 14, (0, 5, 10, 14)
 
 def make_channel(number):
     v1 = random.choice(["1", "2", "3", "4", "4", "5", "5", "6", "7", "8", "9"])
-    return {"channel_id": f"UCdemo{number:03d}", "channel_name": f"Demo channel {number:03d}", "coder": "A",
+    return {"channel_id": f"UCdemo{number:03d}", "channel_name": f"Demo channel {number:03d}",
             "v1_type": v1, "v2_party": random.choice("12345678") if v1 in "123" else "",
             "v3_leaning": random.choice("012345678") if v1 == "4" else ""}
-
-
-def second_opinion(channel):
-    """Person B differs in about 10 % of the channels."""
-    different = {"v1_type": random.choice("4589")} if random.random() < 0.1 else {}
-    return {**channel, "coder": "B", **different}
 
 
 def main():
@@ -42,8 +35,6 @@ def main():
     (FOLDER / "coding").mkdir()
     channels = [make_channel(number) for number in range(1, 121)]
     write_csv(FOLDER / "coding" / "channels_final.csv", channels)
-    write_csv(FOLDER / "coding" / "coder_A.csv", channels)
-    write_csv(FOLDER / "coding" / "coder_B.csv", [second_opinion(channel) for channel in channels])
 
     uploads = [random.randint(1, 40) for _ in channels]
     period = (START.date().isoformat(), (START + timedelta(days=DAYS)).date().isoformat())

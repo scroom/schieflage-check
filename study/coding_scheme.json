@@ -1,10 +1,33 @@
 {
+  "ratings_per_channel": 3,
+  "trial_channels": 20,
   "party_types": ["1", "2", "3"],
   "commentary_type": "4",
+  "media_type": "5",
+  "undecided_type": "98",
   "types": {"4": "Kommentar/Aktivismus", "5": "Journalistisch privat", "6": "Öffentlich-rechtlich",
-            "7": "Institution", "8": "Bildung/Erklär", "9": "Sonstiges", "99": "Nicht codierbar"},
+            "7": "Institution", "8": "Bildung/Erklär", "9": "Sonstiges", "98": "Nicht eindeutig",
+            "99": "Nicht codierbar"},
   "parties": {"1": "CDU", "2": "CSU", "3": "SPD", "4": "Grüne", "5": "AfD", "6": "Die Linke", "7": "FDP",
               "8": "BSW", "9": "Sonstige Partei"},
   "labels": {"uncoded": "Nicht codiert", "unclear_party": "Partei unklar", "no_channel": "Ohne Kanal-ID",
-             "no_leaning": "Kommentar ohne Präferenz"}
+             "no_leaning": "Kommentar ohne Präferenz"},
+  "type_choices": [
+    ["1", "Partei", "offizieller Kanal eines Bundes-, Landes- oder Kreisverbands"],
+    ["2", "Fraktion oder Parteiorganisation", "Fraktion, Parteijugend, parteinahe Stiftung"],
+    ["3", "Politikerin oder Politiker", "Person mit Mandat, Kandidatur oder Parteiamt"],
+    ["4", "Politischer Kommentar", "überwiegend Politik, meinungsbetont, keine erkennbare Redaktion; auch Clip-Kanäle"],
+    ["5", "Privates Nachrichtenmedium", "Redaktion und Impressum mit verantwortlicher Person"],
+    ["6", "Öffentlich-rechtlicher Rundfunk", "ARD, ZDF, Deutschlandradio und ihre Angebote"],
+    ["7", "Staatliche Einrichtung", "Parlament, Regierung, Behörde"],
+    ["8", "Bildung", "Erklärvideos ohne Parteibezug, nicht journalistisch"],
+    ["9", "Etwas anderes", "Unterhaltung, Werbung, Ratgeber, unpolitisch"],
+    ["99", "Lässt sich nicht bewerten", "gelöscht, privat oder ohne Bezug zu Deutschland"]
+  ],
+  "criteria": [
+    ["1", "Der Kanal ruft dazu auf, eine Partei zu wählen oder zu unterstützen."],
+    ["2", "Er verlinkt auf Seiten einer Partei, sammelt Spenden für sie oder wirbt für sie."],
+    ["3", "In mindestens 3 der 20 neuesten Videos treten Abgeordnete derselben Partei auf, ohne dass andere Parteien ähnlich oft vorkommen."],
+    ["4", "Mindestens 10 der 20 neuesten Videos stellen eine Partei durchgehend positiv und ihre Konkurrenz durchgehend negativ dar."]
+  ]
 }

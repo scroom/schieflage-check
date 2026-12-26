@@ -1,7 +1,8 @@
 """HTTP interface of the server (Flask). IP addresses are neither read nor stored.
 
 Every request of a station carries a signature over method, path, time and body.
-What a request does is decided in intake.py.
+What a request does is decided in intake.py. The pages for rating channels are in
+rating_pages.py.
 """
 
 import json
@@ -15,6 +16,7 @@ from ..core.chain import fingerprint
 from ..core.clock import parse_time, to_text, utc_now
 from . import intake
 from .intake import Rejected
+from .rating_pages import pages as rating_pages
 from .signing import is_valid, load_or_create_key, public_text, request_message, sign
 from .storage import Storage
 
@@ -37,7 +39,8 @@ def read_plan(path):
 def create_app(folder=None, plan_path=None, clock=utc_now):
     storage = Storage(folder or data_folder(), clock)
     key = load_or_create_key(storage.folder)
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="../website/static")
+    app.register_blueprint(rating_pages)
     app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     app.storage, app.key = storage, key
 

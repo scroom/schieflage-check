@@ -1,0 +1,38 @@
+/* Pages for rating channels, on top of style.css */
+.progress { font: 400 1.1rem/1.4 var(--signs); color: var(--quiet); margin-bottom: .5rem; }
+.rating { margin-top: 2rem; }
+fieldset { border: 0; border-top: 1px solid #b7c7c6; margin: 0 0 1.5rem; padding: 1.5rem 0 .5rem; min-width: 0; }
+legend { float: left; width: 100%; padding: 0; margin-bottom: .75rem; font: 400 1.6rem/1.2 var(--signs); }
+legend + * { clear: both; }
+label, button, select, input, textarea, summary { font-family: var(--signs); font-size: 1.15rem; line-height: 1.35; }
+label small { display: block; font: 400 1rem/1.4 "Source Serif 4", Georgia, serif; color: var(--quiet); }
+.choice { display: flex; gap: .75rem; align-items: flex-start; padding: .45rem 0; }
+.choice input { flex: none; width: 1.4rem; height: 1.4rem; margin: .1rem 0 0; accent-color: var(--petrol); }
+.choice label { flex: 1; }
+select, textarea, input:not([type=radio], [type=checkbox]) { width: 100%; max-width: 41rem; padding: .6rem .7rem; border: 1px solid #6a8083; border-radius: 4px; background: #fff; color: var(--ink); }
+.rating [aria-invalid=true][name] { border: 2px solid #a3241c; }
+.criterion { max-width: 41rem; padding: 1rem 0 1.25rem; border-top: 1px solid #dde6e6; }
+.criterion p { margin-bottom: .5rem; }
+.evidence { margin-top: .75rem; }
+h1 + p { margin-top: 1rem; }
+.problem { color: #a3241c; font-weight: 600; }
+button, .open { display: inline-block; padding: .7rem 1.3rem; border: 2px solid var(--petrol); border-radius: 4px; background: var(--petrol); color: #fff; text-decoration: none; font-family: var(--signs); font-size: 1.2rem; cursor: pointer; }
+button:hover, .open:hover { background: var(--petrol-deep); }
+button + .note { margin-top: .75rem; }
+header.site { flex-wrap: nowrap; }
+header.site button { padding: .4rem .8rem; font-size: 1.1rem; }
+button.plain { background: transparent; color: var(--petrol); }
+button.plain:hover { background: var(--mist); }
+.open { background: #fff; color: var(--petrol); }
+.open:hover { background: var(--mist); }
+.stop { margin-top: 4rem; color: var(--quiet); }
+summary { cursor: pointer; padding: .4rem 0; }
+.consent { margin: 1.25rem 0; }
+
+/* Show only the questions that apply. Without :has() everything stays visible, with a hint. */
+@supports selector(:has(*)) {
+  .fallback { display: none; }
+  .rating:not(:has(#type-1:checked, #type-2:checked, #type-3:checked)) .only-party,
+  .rating:not(:has(#type-4:checked)) .only-commentary,
+  .criterion:not(:has(option:checked:not([value=""], [value="0"]))) .evidence { display: none; }
+}

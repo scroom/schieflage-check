@@ -157,6 +157,21 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
   Süddeutscher fehlen noch. Der stern hat bei eurotopics keine Angabe und fehlt.
 - Rechts der Mitte (WELT, BILD, F.A.Z., NIUS, Weltwoche): 42 von 46 und 166 von 185 Treffern.
 
+## 26.12.2026 – Bewertungsseite für Kanäle
+
+- Drei eingeladene Personen je Kanal, Mehrheit entscheidet, sonst „nicht eindeutig“. Ersetzt
+  das bisherige Verfahren mit zwei CSV-Dateien und Einigung von Hand.
+- Gefragt werden einzelne Kriterien mit Beleg; die Nähe zu einer Partei leitet
+  `core/rating.py` ab. Zeigen Kriterien auf verschiedene Parteien, gilt: keine Nähe.
+- Antworten bilden eine eigene Hashkette, das Tagessiegel umfasst jetzt beide Ketten.
+- Probelauf: alle Testpersonen bekommen dieselben 20 Kanäle in derselben Reihenfolge, sonst
+  ließe sich nichts vergleichen. Probelauf-Antworten zählen nie.
+- Wird ein Kanal fertig, während noch jemand daran sitzt, wird die vierte Antwort gespeichert,
+  es zählen aber nur die ersten drei.
+- Politische Haltung der Bewertenden wird bewusst nicht erfasst (Art. 9 DSGVO).
+- Umfang bisher: 64 verschiedene Kanäle in den vier Läufen vom 26.12., davon 7 bereits in
+  der Medienliste. Es kommen je Lauf nur wenige neue dazu.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.

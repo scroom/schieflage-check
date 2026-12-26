@@ -288,7 +288,7 @@ def test_quiet_stations_are_reported(server, capsys):
 
 @pytest.mark.parametrize("statement", [
     "UPDATE deliveries SET term = 'x'", "DELETE FROM deliveries", "DELETE FROM findings", "UPDATE seals SET link = 'x'",
-    "INSERT OR REPLACE INTO seals SELECT day, 0, 'x', 'x', 'x' FROM seals",
+    "INSERT OR REPLACE INTO seals SELECT * FROM seals",
 ])
 def test_the_database_refuses_changes(server, station, statement):
     server.save_plan(measurement_versions=[])  # causes a finding
