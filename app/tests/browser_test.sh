@@ -9,7 +9,8 @@
 cd "$(dirname "$0")/.." || exit 1
 export PYTHONPATH=.. PYTHONDONTWRITEBYTECODE=1
 PYTHON=${PYTHON:-python3}
-PROGRAM=${PROGRAM:-node_modules/electron/dist/electron --no-sandbox .}
+# Asking for Electron's path also downloads it the first time
+PROGRAM=${PROGRAM:-$(node -p "require('electron')" | tail -1) --no-sandbox .}
 SCENARIOS=${*:-measurement comparison network captcha empty server}
 FAILED=0
 
