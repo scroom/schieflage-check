@@ -147,6 +147,16 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
   Apollo News steht nicht auf der Website, weil dafür noch eine geeignete Quelle fehlt.
 - „Bundestag“: AfD-Fraktion 7 von 18 und 25 von 42 Treffern mit bekanntem Kanal.
 
+## 26.12.2026 – Zweite Frage: Breite des politischen Spektrums
+
+- Neben der Parteinähe wird jetzt getrennt untersucht, ob das Spektrum privater Nachrichten-
+  medien vorkommt (`analyze --mode media`). Anlass sind die Probeläufe; sie dürfen deshalb
+  nicht als Beleg für diese Hypothese dienen, dafür zählt nur die Hauptmessung.
+- `study/media_orientation.csv`: Ausrichtung je Medium mit veröffentlichter Quelle, ohne
+  eigenes Urteil. Die Liste steht vor der Messung fest. Kanalnummern von taz, SPIEGEL und
+  Süddeutscher fehlen noch. Der stern hat bei eurotopics keine Angabe und fehlt.
+- Rechts der Mitte (WELT, BILD, F.A.Z., NIUS, Weltwoche): 42 von 46 und 166 von 185 Treffern.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.

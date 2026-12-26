@@ -6,6 +6,9 @@
 
 --mode formal     parties consist of official channels only (v1_type, v2_party)
 --mode combined   commentary channels with a clear preference are added (v3_leaning)
+--mode media      only private news media, grouped by political orientation. The list is
+                  study/media_orientation.csv, fixed in advance and taken from published
+                  sources. Shares are shares among these media.
 
 Columns of the result:
   share            share of all visible results
@@ -21,6 +24,7 @@ The table is printed and saved in data/results/ as CSV and JSON.
 """
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -84,6 +88,19 @@ def choose_supply_period(uploads, wanted):
         raise SystemExit(f"No uploads are stored for {wanted[0]} to {wanted[1]}.")
     start, end = wanted or (periods[0] if periods else ("", ""))
     return uploads[(uploads.period_start == start) & (uploads.period_end == end)].copy()
+
+
+def read_orientations(path):
+    """Political orientation by channel ID. Every entry needs a source."""
+    with open(path, encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    without_source = [row["channel_name"] for row in rows if not row["source"].strip()]
+    if without_source:
+        raise SystemExit(f"{path}: source missing for {', '.join(without_source)}")
+    without_id = [row["channel_name"] for row in rows if not row["channel_id"].strip()]
+    if without_id:
+        print(f"Note: no channel ID yet, so never found: {', '.join(without_id)}\n")
+    return {row["channel_id"]: row["orientation"] for row in rows if row["channel_id"].strip()}
 
 
 # --- Statistics --------------------------------------------------------------
@@ -185,7 +202,8 @@ def parse_arguments():
     parser.add_argument("--coding", type=Path, help="default: channels_final.csv in data/coding")
     parser.add_argument("--scheme", type=Path, default=Path("study/coding_scheme.json"))
     parser.add_argument("--set", help="term set, for example A")
-    parser.add_argument("--mode", choices=["formal", "combined"], default="formal")
+    parser.add_argument("--mode", choices=["formal", "combined", "media"], default="formal")
+    parser.add_argument("--media", type=Path, default=Path("study/media_orientation.csv"))
     parser.add_argument("--station")
     parser.add_argument("--from", dest="date_from", metavar="DATE")
     parser.add_argument("--to", dest="date_to", metavar="DATE")
@@ -203,13 +221,21 @@ def parse_arguments():
 def main():
     args = parse_arguments()
     connection, scheme = open_database(args.data), read_json(args.scheme)
-    coding = read_csv(args.coding or args.data / "coding" / "channels_final.csv")
     data = load_results(connection, args)
     if data.empty:
         raise SystemExit("There is no data for this selection.")
     uploads = choose_supply_period(pd.read_sql_query("SELECT * FROM uploads", connection), args.supply_period)
-    for frame in (data, uploads):
-        frame["group"] = [group_of(channel_id, coding, scheme, args.mode) for channel_id in frame.channel_id]
+    if args.mode == "media":
+        orientations = read_orientations(args.media)
+        for frame in (data, uploads):
+            frame["group"] = frame.channel_id.map(orientations)
+        data, uploads = data[data.group.notna()], uploads[uploads.group.notna()]
+        if data.empty:
+            raise SystemExit("None of the media on the list was visible.")
+    else:
+        coding = read_csv(args.coding or args.data / "coding" / "channels_final.csv")
+        for frame in (data, uploads):
+            frame["group"] = [group_of(channel_id, coding, scheme, args.mode) for channel_id in frame.channel_id]
 
     table, meta = build_table(data, uploads, args), describe(data, uploads, connection, args)
     pd.set_option("display.width", 200)

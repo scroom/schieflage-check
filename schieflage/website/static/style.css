@@ -19,6 +19,7 @@ h3 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .25rem; }
 p, ul, dl, address { margin: 0 0 1rem; }
 address { font-style: normal; }
 p, li, dd { max-width: 41rem; }
+p + h3, dl + h3 { margin-top: 1.5rem; }
 a { color: var(--petrol); text-decoration-thickness: 1px; text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }

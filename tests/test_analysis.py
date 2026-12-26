@@ -158,6 +158,15 @@ def test_analysis_from_database_to_table(tmp_path, monkeypatch, capsys):
     assert table["SPD"]["share"] == 0.5 and table["SPD"]["channels"] == 1
 
 
+def test_every_media_orientation_names_its_source(tmp_path):
+    orientations = analyze.read_orientations("study/media_orientation.csv")
+    assert set(orientations.values()) <= {"links", "linksliberal", "liberal", "konservativ", "rechts"}
+    path = tmp_path / "media.csv"
+    path.write_text("channel_id,channel_name,orientation,source\nUC1,Blatt,links,\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="Blatt"):
+        analyze.read_orientations(path)
+
+
 # --- Channel coding -----------------------------------------------------------------------
 
 def test_krippendorffs_alpha():

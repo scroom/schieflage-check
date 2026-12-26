@@ -5,6 +5,7 @@
 | `plan.json` | what is measured; server and app both use it |
 | `candidate_terms.json` | terms considered for the main study: A general, B topics, C parties |
 | `coding_scheme.json` | kinds of channels and parties for the channel coding |
+| `media_orientation.csv` | political orientation of private news media, each with its published source |
 | `official_channels.csv` | official channels of parties and politicians (still empty) |
 
 During a study none of this may change. Raise `version` with every change of
