@@ -99,7 +99,12 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - Neues Paketformat 2 mit englischen Feldnamen. Der Server war noch nicht in Betrieb,
   deshalb ist nichts umzuwandeln. Messordner aus App 0.1 bis 0.3 bleiben lesbar, die
   neue Auswertung liest sie aber nicht.
-- App 0.4.0: gleicher Messablauf, neue Messversion. Noch nicht an YouTube geprüft.
+- App 0.4.0: gleicher Messablauf, neue Messversion.
+- Erste Messung an YouTube mit 0.4.0 um 19:06 Uhr: 8 von 8 Suchen gelungen, je 20 sichtbare
+  Treffer, keine Lücken, Ränge mit altem und neuem Messkern gleich. Bei einer Probe
+  mit einem Testserver nahm der Import alle 8 ohne Auffälligkeit an.
+- Übereinstimmung der Top 20 mit dem Lauf davor: 103 von 153 Videos nach 89 Minuten
+  (vorher 119 von 152 nach 44 und 125 von 152 nach 27 Minuten, App 0.1.0 und 0.2.1).
 
 ## Offen
 
