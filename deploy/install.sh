@@ -15,7 +15,9 @@ if ! systemctl is-active -q schieflage 2>/dev/null && ss -Hltn 'sport = :8765' |
 fi
 
 echo "1. Packages from the Ubuntu archive"
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-flask python3-cryptography gunicorn
+# NEEDRESTART_SUSPEND and --no-upgrade: other services are neither restarted nor updated
+NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive \
+  apt-get install -y --no-upgrade --no-install-recommends python3-flask python3-cryptography gunicorn
 
 echo "2. A user of its own that nobody can log in as"
 id schieflage >/dev/null 2>&1 || useradd --system --home-dir /var/lib/schieflage --shell /usr/sbin/nologin schieflage

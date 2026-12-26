@@ -11,6 +11,9 @@ Everybody should be able to check how we measure. So the most important rule is:
    `visibility.js`, run `./check.sh --all` as well: the real app then measures a
    replica of the result page (needs `xvfb`, takes a few minutes).
 
+Found a way to break into the server or to slip in false measurements? Please do not
+open a public issue, write to kontakt@schieflage-check.de first.
+
 ## Where do I find ...?
 
 | I want to ... | Look here |

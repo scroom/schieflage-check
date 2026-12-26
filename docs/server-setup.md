@@ -23,14 +23,12 @@ These names must point to the server (A record, and AAAA if it has IPv6):
 `schieflage-check.de`, `www.schieflage-check.de`, `daten.schieflage-check.de`. The mail
 address you give for the imprint must exist.
 
-## 2. Copy and install
+## 2. Download and install
 
-On your own computer, in the project folder:
+On the server. Read the script before you start it. Messages about quiet stations go to
+the address after `--mail`:
 
-    rsync -a --exclude node_modules --exclude .venv --exclude data --exclude dist ./ root@YOUR-SERVER:/root/schieflage-check/
-
-On the server. Read the script first; messages about quiet stations go to the address:
-
+    git clone https://github.com/scroom/schieflage-check /root/schieflage-check
     less /root/schieflage-check/deploy/install.sh
     bash /root/schieflage-check/deploy/install.sh --mail YOUR@ADDRESS
 
@@ -84,13 +82,16 @@ hours of silence instead of 3 days.
 
 ## Changing the website
 
-Texts and design are in `schieflage/website/`. Imprint, mail address and the link to the
-source code are in `/etc/schieflage/contact.json`. Afterwards: install again as in step 2,
-or for `contact.json` just `schieflage website`.
+Texts and design are in `schieflage/website/`; install them like a new version (below).
+Imprint, mail address and the link to the source code are in
+`/etc/schieflage/contact.json`; after changing them just run `schieflage website`.
 
 ## New version
 
-Copy and install as in step 2. Your `/etc/schieflage/plan.json` is kept, and the script
+    git -C /root/schieflage-check pull
+    bash /root/schieflage-check/deploy/install.sh
+
+Your `/etc/schieflage/plan.json` is kept, and the script
 shows how it differs from `study/plan.json`. **Before you hand out a new app**, add its
 measurement version to `measurement_versions`, otherwise its measurements do not count.
 
