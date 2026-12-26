@@ -19,7 +19,9 @@ h1 + p { margin-top: 1rem; }
 button, .open { display: inline-block; padding: .7rem 1.3rem; border: 2px solid var(--petrol); border-radius: 4px; background: var(--petrol); color: #fff; text-decoration: none; font-family: var(--signs); font-size: 1.2rem; cursor: pointer; }
 button:hover, .open:hover { background: var(--petrol-deep); }
 button + .note { margin-top: .75rem; }
-header.site { flex-wrap: nowrap; }
+header.site { flex-wrap: nowrap; gap: .75rem; }
+.brand { white-space: nowrap; }
+@media (max-width: 24rem) { .brand { font-size: 1.2rem; } }
 header.site button { padding: .4rem .8rem; font-size: 1.1rem; }
 button.plain { background: transparent; color: var(--petrol); }
 button.plain:hover { background: var(--mist); }
