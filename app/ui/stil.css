@@ -1,0 +1,74 @@
+/* Bewusst keine Parteifarben: Petrol und Grau. */
+:root {
+  color-scheme: light dark;
+  --grund: #f5f6f4; --flaeche: #ffffff; --schrift: #1d2726; --leise: #5a6665;
+  --linie: #d5dad7; --akzent: #14535a; --auf-akzent: #ffffff; --warn: #8a4b08; --warn-grund: #fbefdc;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --grund: #171c1c; --flaeche: #202727; --schrift: #e8eceb; --leise: #a2adab;
+    --linie: #364040; --akzent: #7cc0c4; --auf-akzent: #10201f; --warn: #f2c078; --warn-grund: #3a2c17; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--grund); color: var(--schrift);
+  font: 15px/1.45 system-ui, "Segoe UI", Ubuntu, Cantarell, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 18px 24px 14px; }
+.kopf { flex: 1; min-width: 0; }
+h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--leise); }
+p { margin: 0; }
+#zeile { color: var(--leise); }
+.marke { width: 40px; height: 40px; border-radius: 9px; background: var(--akzent); display: grid; place-items: center; }
+.marke span { width: 24px; height: 4px; border-radius: 2px; background: var(--auf-akzent); transform: rotate(-14deg); transition: transform .8s ease; }
+body.misst .marke span { animation: wippen 2.4s ease-in-out infinite; }
+@keyframes wippen { 50% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { body.misst .marke span { animation: none; } }
+button { font: inherit; color: var(--schrift); background: var(--flaeche); border: 1px solid var(--linie);
+  border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--akzent); }
+button:disabled { opacity: .5; cursor: default; }
+button.haupt { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); font-weight: 600; padding: 9px 18px; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.meldung { margin: 0 24px 12px; padding: 10px 14px; border-radius: 7px; background: var(--warn-grund); color: var(--warn); }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; padding: 0 24px; }
+.schau { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.rahmen { flex: 1; min-height: 160px; border: 1px solid var(--linie); border-radius: 9px; background: var(--flaeche);
+  overflow: hidden; display: grid; place-items: center; position: relative; }
+.rahmen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#leer { display: grid; gap: 4px; text-align: center; padding: 24px; max-width: 42ch; }
+#leer span { color: var(--leise); }
+.schalter { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; cursor: pointer; }
+.schalter input { width: 17px; height: 17px; margin: 0; accent-color: var(--akzent); }
+.schalter span { font-weight: 600; }
+.schalter small { grid-column: 2; color: var(--leise); font-size: 13px; }
+.liste { min-height: 0; overflow: auto; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linie); }
+li:last-child { border-bottom: 1px solid var(--linie); }
+li b { font-weight: 500; }
+li span { color: var(--leise); text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+li.jetzt b { font-weight: 650; color: var(--akzent); }
+li.schlecht span { color: var(--warn); }
+footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 24px; align-items: start;
+  margin-top: 16px; padding: 14px 24px 18px; border-top: 1px solid var(--linie); }
+.ordner { display: grid; gap: 6px; font-size: 13px; color: var(--leise); }
+code { font: 12.5px/1.4 ui-monospace, "Ubuntu Mono", Consolas, monospace; overflow-wrap: anywhere; color: var(--schrift); }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  body { height: auto; }
+  main, footer { grid-template-columns: minmax(0, 1fr); }
+  .rahmen { min-height: 260px; }
+}
+button.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--akzent); text-decoration: underline; }
+dialog { width: min(660px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--linie); border-radius: 11px; background: var(--flaeche); color: var(--schrift); padding: 24px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+#anmeldung, dialog .text { display: grid; gap: 14px; }
+dialog h2 { font-size: 18px; margin: 0; color: var(--schrift); }
+#anmeldung dl { margin: 0; font-size: 14px; }
+#anmeldung dt { font-weight: 600; }
+#anmeldung dd { margin: 2px 0 10px; color: var(--leise); }
+#anmeldung label { display: grid; gap: 4px; font-weight: 600; }
+#anmeldung .meldung { margin: 0; }
+input:not([type=checkbox]), select { font: inherit; padding: 8px 10px; border: 1px solid var(--linie); border-radius: 7px; background: var(--grund); color: var(--schrift); }
+#code { font-family: ui-monospace, "Ubuntu Mono", Consolas, monospace; text-transform: uppercase; }

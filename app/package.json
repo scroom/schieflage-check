@@ -1,0 +1,56 @@
+{
+  "name": "schieflage-check",
+  "productName": "Schieflage-Check",
+  "version": "0.3.0",
+  "description": "Misst, welche Videos YouTube bei politischen Suchbegriffen zeigt",
+  "homepage": "https://schieflage-check.de",
+  "author": {
+    "name": "Schieflage-Check",
+    "email": "kontakt@schieflage-check.de"
+  },
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/test_app.js",
+    "paket": "electron-builder --linux deb --x64 --publish never"
+  },
+  "build": {
+    "appId": "de.schieflage-check.app",
+    "files": [
+      "src/**",
+      "ui/**",
+      "begriffe.json",
+      "build/icon.png",
+      "build/leiste.png",
+      "build/leiste@2x.png"
+    ],
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "linux": {
+      "category": "Science",
+      "icon": "build/icon.png",
+      "synopsis": "Misst YouTube-Suchergebnisse im Hintergrund",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "artifactName": "schieflage-check_${version}_${arch}.${ext}",
+      "depends": [
+        "libgtk-3-0 | libgtk-3-0t64",
+        "libnss3",
+        "libatspi2.0-0 | libatspi2.0-0t64",
+        "libgbm1",
+        "libasound2 | libasound2t64",
+        "xdg-utils"
+      ],
+      "recommends": []
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "desktopName": "schieflage-check.desktop"
+}

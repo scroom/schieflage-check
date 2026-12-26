@@ -1,0 +1,9 @@
+[Unit]
+Description=Schieflage-Check: Ausgefallene Stationen melden
+
+[Timer]
+OnCalendar=*-*-* 09:00:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

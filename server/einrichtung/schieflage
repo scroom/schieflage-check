@@ -1,0 +1,5 @@
+#!/bin/sh
+# Verwaltung des Schieflage-Check-Servers, laeuft immer als Benutzer "schieflage"
+cd /opt/schieflage && exec runuser -u schieflage -- env PYTHONDONTWRITEBYTECODE=1 \
+  SCHIEFLAGE_DATEN=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json \
+  /usr/bin/python3 -m schieflage.verwaltung "$@"

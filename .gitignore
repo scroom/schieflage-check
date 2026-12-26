@@ -1,0 +1,13 @@
+data/
+demo/
+results/
+logs/
+standorte/
+.venv/
+__pycache__/
+codebook/todo_*.csv
+.env
+sicherung_*/
+server-daten/
+node_modules/
+dist/
