@@ -119,6 +119,20 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - App 0.4.1: Der Hinweis zu den Nutzungsbedingungen war unvollständig. Sie verbieten
   automatisierte Abfragen nur, soweit das Gesetz sie nicht erlaubt. Messablauf unverändert.
 
+## 26.12.2026 – Vorergebnisse und Bewertung auf der Website
+
+- Die Startseite nennt erste Zahlen, ausdrücklich als nicht repräsentativ. Grundlage: die
+  vier gewöhnlichen Läufe vom 26.12. (16:26, 17:10, 17:36, 19:06 Uhr), je 20 sichtbare
+  Treffer, ohne Kanaltreffer. „Bundestag“: 72 Treffer, 42 mit bekanntem Kanal, 25 davon
+  AfD-Fraktion (14 verschiedene Videos), übrige 30 Shorts ohne Kanalangabe. „Politik“:
+  79 Treffer, kein Kanal mit Parteinamen, 38 WELT Nachrichtensender. Gezählt wurde nur,
+  was am Kanalnamen erkennbar ist.
+- Entscheidung: Ausgewertet wird mit parteinahen Kanälen (`--mode combined`) und zum
+  Vergleich nur mit offiziellen (`--mode formal`). Bei „Politik“ fände die formale
+  Auswertung nichts. Die Kriterien aus dem Codebuch stehen jetzt auf der Methodenseite.
+- Die grobe Einordnung vom Oktober nach Titeln wird nicht veröffentlicht, weil sie nicht
+  nach dem Codebuch und nicht von mehreren Personen gemacht wurde.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.

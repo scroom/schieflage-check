@@ -6,19 +6,29 @@
   <h1>YouTube und andere soziale Netzwerke in politischer Schieflage?</h1>
   <div class="story">
     <p>Vor einiger Zeit saß ich mit Freunden zusammen, und wir berichteten übereinstimmend, dass uns YouTube immer wieder <span class="whole">AfD-nahe</span> Videos vorschlug. Wir machten den Test: Wir öffneten ein privates Browserfenster, ohne Konto und ohne Verlauf, suchten nach „Politik“ und wurden von der Fülle an <span class="whole">AfD-nahen</span> Videos beinahe erschlagen.</p>
-    <p>Nur Zufall? Wenn das allgemein so wäre, wäre es in einer pluralistischen Demokratie ein Problem: Ein Konzern würde durch seinen Algorithmus eine politische Partei in den Vordergrund rücken.</p>
+    <p>Nur Zufall? Wenn das allgemein so wäre, wäre es in einer pluralistischen Demokratie ein Problem: Ein Konzern würde durch seinen Algorithmus eine politische Partei in den Vordergrund rücken. Mein Interesse war geweckt.</p>
   </div>
 </section>
 
 <section>
-  <h2>Mein Interesse war geweckt</h2>
+  <h2>Forschung statt Bauchgefühl</h2>
   <p>Ein einzelner Test beweist noch nichts. Deshalb will ich es genau wissen:</p>
   <ol class="steps">
     <li><h3>Messen</h3><p>Eine App sucht mehrmals am Tag nach politischen Begriffen, immer ohne Konto, und hält fest, was zu sehen ist. Ich beginne mit der Suche auf YouTube. Andere Netzwerke sollen folgen.</p></li>
-    <li><h3>Vergleichen</h3><p>Vielleicht laden <span class="whole">AfD-nahe</span> Kanäle einfach mehr hoch als andere. Deshalb zählt beides: wer wie viel hochlädt und wer wie viele Plätze bekommt. Für alle Parteien gelten dieselben Regeln.</p></li>
+    <li><h3>Bewerten</h3><p>Nur die offiziellen Kanäle der Parteien zu zählen reicht nicht. Viele Kanäle ergreifen Partei, ohne es im Namen zu tragen. Mehrere Personen sollen deshalb jeden Kanal unabhängig voneinander einordnen, nach <a href="methode.html#bewertung">festen Kriterien</a>, die für alle Parteien gleich sind.</p></li>
+    <li><h3>Vergleichen</h3><p>Vielleicht laden <span class="whole">AfD-nahe</span> Kanäle einfach mehr hoch als andere. Deshalb zählt beides: wer wie viel hochlädt und wer wie viele Plätze bekommt.</p></li>
     <li><h3>Veröffentlichen</h3><p>Ergebnis, Verfahren und Programm erscheinen hier. Auch dann, wenn mein Verdacht falsch war.</p></li>
   </ol>
   <p><a href="methode.html">So wird gemessen, mit allen Grenzen</a></p>
+</section>
+
+<section>
+  <h2>Erste Vorergebnisse</h2>
+  <p>Diese Zahlen stammen von einem einzigen Tag und einem einzigen Internetanschluss: vier Durchläufe am 26. Dezember 2026. Sie sind nicht repräsentativ und noch kein Beleg für eine Schieflage.</p>
+  <dl class="reasons">
+    <div><dt>„Bundestag“: Erkennbar war nur die AfD-Fraktion</dt><dd>Bei 42 Treffern ist der Kanal bekannt, 25 davon kamen von der AfD-Fraktion und keiner von einer anderen Fraktion oder Partei. Bei 30 weiteren Kurzvideos fehlt der Kanal noch. Ob die AfD-Fraktion einfach mehr hochlädt, ist noch nicht geprüft.</dd></div>
+    <div><dt>„Politik“: Kein erkennbarer Parteikanal</dt><dd>Unter 79 Treffern trug kein Kanal eine Partei im Namen. 38 kamen vom WELT Nachrichtensender. Wer nur Parteikanäle zählt, würde hier also gar nichts finden, obwohl genau diese Suche der Anlass war. Deshalb ist die Bewertung der übrigen Kanäle so wichtig.</dd></div>
+  </dl>
 </section>
 
 <section class="question">
@@ -39,8 +49,8 @@
 </section>
 
 <section class="state">
-  <h2>Noch gibt es kein Ergebnis</h2>
-  <p>Gerade prüfe ich, ob die Messung zuverlässig funktioniert. Ob es eine Schieflage gibt und in welche Richtung, lässt sich daraus noch nicht ablesen.</p>
+  <h2>Stand der Messung</h2>
+  <p>Gerade prüfe ich, ob die Messung zuverlässig funktioniert. Die Hauptmessung hat noch nicht begonnen.</p>
 {% if state.searches %}
   <p>Bisher {{ "liegt eine Suche" if state.searches == 1 else "liegen %d Suchen"|format(state.searches) }} aus {{ "einem Tag" if state.days == 1 else "%d Tagen"|format(state.days) }} im Archiv.
   {% if state.stations_active == 1 %}In den letzten 24 Stunden hat eine Messstation geliefert.{% elif state.stations_active %}In den letzten 24 Stunden haben {{ state.stations_active }} Messstationen geliefert.{% else %}In den letzten 24 Stunden hat keine Messstation geliefert.{% endif %}</p>

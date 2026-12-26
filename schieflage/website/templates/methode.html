@@ -11,8 +11,25 @@
     <li><h3>Suchen</h3><p>Für jeden Begriff öffnet sie einen eigenen, leeren Browser: ohne Konto, ohne Verlauf, Cookies abgelehnt. Bildschirmgröße, Sprache und Zeitzone sind überall gleich. Zwischen den Suchen macht sie Pausen.</p></li>
     <li><h3>Festhalten</h3><p>Gezählt werden die ersten {{ plan.top_n }} Treffer, die wirklich zu sehen sind. Anzeigen zählen nicht mit.</p></li>
     <li><h3>Unterschreiben und abgeben</h3><p>Das Ergebnis geht mit digitaler Unterschrift an den Server. Er prüft, ob Suche, Uhrzeit und Inhalt zusammenpassen, und fügt es an das Archiv an.</p></li>
-    <li><h3>Auswerten</h3><p>Erst danach werden Kanäle nach festen Regeln Gruppen zugeordnet. In der Hauptmessung sollen das zwei Personen unabhängig voneinander tun.</p></li>
+    <li><h3>Auswerten</h3><p>Erst danach wird jeder Kanal einer Gruppe zugeordnet, nach den Regeln im nächsten Abschnitt.</p></li>
   </ol>
+
+  <h2 id="bewertung">Wie Kanäle bewertet werden</h2>
+  <p>Offizielle Kanäle von Parteien, Fraktionen und Abgeordneten lassen sich eindeutig zuordnen. Kanäle, die Politik kommentieren, gelten nur dann als parteinah, wenn sich das belegen lässt. Dafür gibt es vier Kriterien:</p>
+  <ol class="criteria">
+    <li>Der Kanal ruft dazu auf, eine Partei zu wählen oder zu unterstützen.</li>
+    <li>Er verlinkt auf Seiten einer Partei, sammelt Spenden für sie oder wirbt für sie.</li>
+    <li>In mindestens 3 der 20 neuesten Videos treten Abgeordnete derselben Partei auf, ohne dass andere Parteien ähnlich oft vorkommen.</li>
+    <li>Mindestens 10 der 20 neuesten Videos stellen eine Partei durchgehend positiv und ihre Konkurrenz durchgehend negativ dar.</li>
+  </ol>
+  <p>Kriterium 1 oder 2 genügt allein. Sonst müssen 3 und 4 beide zutreffen. Im Zweifel gilt ein Kanal als nicht parteinah. Kritik an einer Partei macht ihn noch nicht zum Freund einer anderen.</p>
+  <ul>
+    <li><strong>Mehrere Personen.</strong> Mindestens zwei Menschen bewerten jeden Kanal getrennt voneinander, möglichst mit unterschiedlichen politischen Ansichten. KI darf vorsortieren, zählt aber nicht als Stimme.</li>
+    <li><strong>Ohne Vorwissen.</strong> Sie erfahren nicht, wie oft oder wie weit oben ein Kanal in den Treffern stand.</li>
+    <li><strong>Mit Kontrolle.</strong> Wie gut die Urteile übereinstimmen, wird berechnet und veröffentlicht. Ist die Übereinstimmung bei der Parteinähe zu gering, zählt sie nicht als Ergebnis.</li>
+    <li><strong>Getrennt ausgewiesen.</strong> Es gibt immer zwei Zahlen: eine nur mit offiziellen Kanälen und eine mit den parteinahen dazu.</li>
+  </ul>
+  <p>Diese Bewertung hat noch nicht begonnen. Die Kriterien sind ein Entwurf und werden vor der Hauptmessung festgelegt.</p>
 
   <h2>Was „Schieflage“ heißt</h2>
   <p>Eine Gruppe ist im Lot, wenn ihr Anteil an den sichtbaren Treffern ihrem Anteil an den hochgeladenen Videos entspricht. Weiter oben zählt dabei mehr als weiter unten. Als Schieflage gilt erst ein deutlicher Unterschied, der auch bei Zufallsschwankungen bestehen bleibt. Die Grenzen werden vor der Hauptmessung festgelegt und veröffentlicht.</p>
