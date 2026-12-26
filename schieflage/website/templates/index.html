@@ -1,16 +1,29 @@
 {% extends "layout.html" %}
-{% block title %}Schieflage-Check: Zufall oder Schieflage?{% endblock %}
+{% block title %}YouTube in politischer Schieflage? Schieflage-Check{% endblock %}
 {% block head %}<script src="static/level.js" defer></script>{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>Ich suchte auf YouTube nach „Politik“ und sah nur <span class="whole">AfD-nahe</span> Videos.</h1>
-  <p class="lead">Es war ein privates Fenster, ohne Konto und ohne Verlauf. Eine einzige Suche beweist nichts. Aber wenn YouTube das vielen Menschen so zeigt, sollten wir darüber reden. Dafür braucht es Daten statt Eindrücke.</p>
-  <p class="signed">{{ contact.name }}</p>
+  <h1>YouTube und andere soziale Netzwerke in politischer Schieflage?</h1>
+  <div class="story">
+    <p>Vor einiger Zeit saß ich mit Freunden zusammen, und wir berichteten übereinstimmend, dass uns YouTube immer wieder <span class="whole">AfD-nahe</span> Videos vorschlug. Wir machten den Test: Wir öffneten ein privates Browserfenster, ohne Konto und ohne Verlauf, suchten nach „Politik“ und wurden von der Fülle an <span class="whole">AfD-nahen</span> Videos beinahe erschlagen.</p>
+    <p>Nur Zufall? Wenn das allgemein so wäre, wäre es in einer pluralistischen Demokratie ein Problem: Ein Konzern würde durch seinen Algorithmus eine politische Partei in den Vordergrund rücken.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Mein Interesse war geweckt</h2>
+  <p>Ein einzelner Test beweist noch nichts. Deshalb will ich es genau wissen:</p>
+  <ol class="steps">
+    <li><h3>Messen</h3><p>Eine App sucht mehrmals am Tag nach politischen Begriffen, immer ohne Konto, und hält fest, was zu sehen ist. Ich beginne mit der Suche auf YouTube. Andere Netzwerke sollen folgen.</p></li>
+    <li><h3>Vergleichen</h3><p>Vielleicht laden <span class="whole">AfD-nahe</span> Kanäle einfach mehr hoch als andere. Deshalb zählt beides: wer wie viel hochlädt und wer wie viele Plätze bekommt. Für alle Parteien gelten dieselben Regeln.</p></li>
+    <li><h3>Veröffentlichen</h3><p>Ergebnis, Verfahren und Programm erscheinen hier. Auch dann, wenn mein Verdacht falsch war.</p></li>
+  </ol>
+  <p><a href="methode.html">So wird gemessen, mit allen Grenzen</a></p>
 </section>
 
 <section class="question">
-  <h2>Zufall oder Schieflage?</h2>
-  <p>Welche Videos oben stehen, entscheidet ein Algorithmus, in den von außen niemand hineinsehen kann. Vielleicht bevorzugt er bestimmte Inhalte. Vielleicht laden AfD-nahe Kanäle aber auch einfach mehr hoch. Deshalb frage ich: Bekommt jede politische Richtung so viele Plätze, wie es ihrem Anteil an den Videos entspricht?</p>
+  <h2>Wann ist es eine Schieflage?</h2>
+  <p>Im Lot ist es, wenn jede politische Richtung so viele Plätze bekommt, wie es ihrem Anteil an den Videos entspricht.</p>
 
   <div class="level" data-level>
     <div class="beam" aria-hidden="true">
@@ -23,16 +36,6 @@
       <output for="places"><b>2 von 20 Plätzen:</b> genau ihr Anteil an den Videos. Im Lot.</output>
     </div>
   </div>
-</section>
-
-<section>
-  <h2>Das habe ich vor</h2>
-  <ol class="steps">
-    <li><h3>Messen</h3><p>Eine App sucht mehrmals am Tag nach politischen Begriffen und hält fest, was zu sehen ist. Erst bei mir, später an vielen Orten in Deutschland.</p></li>
-    <li><h3>Vergleichen</h3><p>Wer bekommt wie viele Plätze, und wer lädt wie viel hoch? Für alle Parteien gelten dieselben Regeln.</p></li>
-    <li><h3>Veröffentlichen</h3><p>Ergebnis, Verfahren und Programm erscheinen hier. Auch dann, wenn mein Verdacht falsch war.</p></li>
-  </ol>
-  <p><a href="methode.html">So wird gemessen, mit allen Grenzen</a></p>
 </section>
 
 <section class="state">
@@ -72,7 +75,7 @@
 
 <section id="kontakt" class="contact">
   <h2>Hilf mit, Fehler zu finden</h2>
-  <p>Ich suche Menschen und Organisationen, die sich mit Recht, Statistik, Datenschutz oder Plattformen auskennen und das Vorhaben kritisch prüfen. Messstationen bei Freiwilligen kommen erst, wenn die rechtlichen Fragen geklärt sind.</p>
+  <p>Ich heiße {{ contact.name }} und betreibe dieses Projekt privat. Ich suche Menschen und Organisationen, die sich mit Recht, Statistik, Datenschutz oder Plattformen auskennen und das Vorhaben kritisch prüfen. Messstationen bei Freiwilligen kommen erst, wenn die rechtlichen Fragen geklärt sind.</p>
   <p><a class="mail" href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>
 </section>
 {% endblock %}

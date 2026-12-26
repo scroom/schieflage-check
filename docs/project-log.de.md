@@ -113,8 +113,8 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - Website unter `schieflage/website`: Startseite, Verfahren, Impressum, Datenschutz.
   Sie entsteht stündlich aus dem Archiv und zeigt noch keine Ergebnisse. Uhrzeiten
   fehlen absichtlich, weil sie bei wenigen Stationen zeigen, wann jemand zu Hause ist.
-- Die Startseite beginnt mit dem Anlass: eigene Suche nach „Politik“ im privaten Fenster,
-  daraus die Frage und das Vorhaben. Sie nennt den Anlass ausdrücklich keinen Beweis.
+- Die Startseite beginnt mit dem Anlass in eigenen Worten: Gespräch mit Freunden, Test im
+  privaten Fenster, daraus Frage und Vorhaben. Sie sagt, dass ein Test nichts beweist.
 - Anschrift und E-Mail stehen nur in `/etc/schieflage/contact.json` auf dem Server.
 - App 0.4.1: Der Hinweis zu den Nutzungsbedingungen war unvollständig. Sie verbieten
   automatisierte Abfragen nur, soweit das Gesetz sie nicht erlaubt. Messablauf unverändert.
