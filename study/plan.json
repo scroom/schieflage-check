@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-26",
+  "version": "2026-12-26.2",
   "market": {
     "country": "DE",
     "language": "de",
@@ -22,6 +22,6 @@
   "screenshot_sample": 0.1,
   "assignment_minutes": 45,
   "assignments_per_day": 20,
-  "latest_app": "0.4.0",
+  "latest_app": "0.4.1",
   "measurement_versions": ["c971f743c7"]
 }

@@ -16,6 +16,7 @@ Now and then:
 Runs by itself:
   close-day                     compare stations, seal the day, make a backup copy
   watch [--mail ADDRESS]        report stations that have gone quiet
+  website                       build the public website
 """
 
 import argparse
@@ -28,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 from ..core.chain import GENESIS
 from ..core.clock import local_text, parse_time, to_text
+from ..website.build import build as build_website
 from .api import create_app, plan_file, read_plan
 from .checks import FORMAL
 from .comparison import compare_stations
@@ -197,13 +199,19 @@ class Admin:
             mail.set_content("These stations have not delivered for a while:\n\n" + report)
             subprocess.run(["/usr/sbin/sendmail", "-t"], input=mail.as_bytes(), check=True)
 
+    def website(self, _):
+        try:
+            print(f"Website built in {build_website(self.storage, self.plan)}")
+        except ValueError as problem:
+            sys.exit(f"The website was not built: {problem}")
+
 
 def parse_arguments(arguments):
     parser = argparse.ArgumentParser(prog="schieflage", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
     commands.add_parser("invite").add_argument("name")
-    for name in ("stations", "open", "verify", "close-day"):
+    for name in ("stations", "open", "verify", "close-day", "website"):
         commands.add_parser(name)
     decide = commands.add_parser("decide")
     decide.add_argument("number", type=int)

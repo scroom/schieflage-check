@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}So wird gemessen – Schieflage-Check{% endblock %}
+{% block content %}
+<article>
+  <h1>So wird gemessen</h1>
+  <p class="lead">Eine App sucht auf YouTube wie ein Mensch ohne Konto und hält fest, welche Videos in welcher Reihenfolge zu sehen sind.</p>
+
+  <h2>Der Weg einer Messung</h2>
+  <ol class="steps">
+    <li><h3>Ankündigen</h3><p>Die App holt sich beim Server einen Auftrag mit den Suchbegriffen in zufälliger Reihenfolge. In jedem Sechs-Stunden-Fenster zählt nur der erste Durchlauf. So kann niemand so lange messen, bis das Ergebnis passt.</p></li>
+    <li><h3>Suchen</h3><p>Für jeden Begriff öffnet sie einen eigenen, leeren Browser: ohne Konto, ohne Verlauf, Cookies abgelehnt. Bildschirmgröße, Sprache und Zeitzone sind überall gleich. Zwischen den Suchen macht sie Pausen.</p></li>
+    <li><h3>Festhalten</h3><p>Gezählt werden die ersten {{ plan.top_n }} Treffer, die wirklich zu sehen sind. Anzeigen zählen nicht mit.</p></li>
+    <li><h3>Unterschreiben und abgeben</h3><p>Das Ergebnis geht mit digitaler Unterschrift an den Server. Er prüft, ob Suche, Uhrzeit und Inhalt zusammenpassen, und fügt es an das Archiv an.</p></li>
+    <li><h3>Auswerten</h3><p>Erst danach werden Kanäle nach festen Regeln Gruppen zugeordnet. In der Hauptmessung sollen das zwei Personen unabhängig voneinander tun.</p></li>
+  </ol>
+
+  <h2>Was „Schieflage“ heißt</h2>
+  <p>Eine Gruppe ist im Lot, wenn ihr Anteil an den sichtbaren Treffern ihrem Anteil an den hochgeladenen Videos entspricht. Weiter oben zählt dabei mehr als weiter unten. Als Schieflage gilt erst ein deutlicher Unterschied, der auch bei Zufallsschwankungen bestehen bleibt. Die Grenzen werden vor der Hauptmessung festgelegt und veröffentlicht.</p>
+
+  <h2>Womit gerade geprobt wird</h2>
+  <p>Suchbegriffe der Testphase: {% for terms in plan.terms.values() %}{% set last = loop.last %}{% for term in terms %}{{ term }}{{ "" if loop.last and last else ", " }}{% endfor %}{% endfor %}. Für die Hauptmessung wird die Liste neu festgelegt.</p>
+
+  <h2>Was die Messung nicht zeigt</h2>
+  <ul>
+    <li><strong>Deinen eigenen Feed.</strong> Gemessen wird die Suche ohne Konto. Startseite, „Nächste Videos“ und persönliche Empfehlungen können ganz anders aussehen.</li>
+    <li><strong>Den Grund.</strong> Eine Schieflage kann an YouTubes Auswahl liegen, aber auch daran, was Menschen anklicken oder wie Kanäle ihre Titel schreiben.</li>
+    <li><strong>Die Wirkung.</strong> Ob ein Video jemanden überzeugt, misst hier niemand.</li>
+    <li><strong>Ganz Deutschland.</strong> Dafür braucht es Messstationen an vielen Orten. Noch sind es zu wenige.</li>
+  </ul>
+
+  <h2>Verhältnis zu YouTube</h2>
+  <p>YouTubes Nutzungsbedingungen verbieten automatisierte Zugriffe ohne Genehmigung, soweit das Gesetz sie nicht erlaubt. Wir halten die Messung für nicht kommerzielle Forschung im öffentlichen Interesse. Gerichtlich geklärt ist das nicht. Die App macht Pausen, bricht bei jeder Sicherheitsabfrage ab und umgeht keine Sperre.</p>
+</article>
+{% endblock %}

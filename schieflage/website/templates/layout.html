@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="Schieflage-Check misst, welche Videos die YouTube-Suche zu politischen Begriffen zeigt.">
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="site{% if page == 'index.html' %} on-petrol{% endif %}">
+  <a class="brand" href="./"{% if page == 'index.html' %} aria-current="page"{% endif %}>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M7.5 18.5l17-5"/></svg>
+    Schieflage-Check</a>
+  <nav aria-label="Seiten">
+    <a href="methode.html"{% if page == 'methode.html' %} aria-current="page"{% endif %}>So wird gemessen</a>
+    <a href="./#kontakt">Kontakt</a>
+  </nav>
+</header>
+<main id="inhalt">
+{% block content %}{% endblock %}
+</main>
+<footer class="site">
+  <p>Schieflage-Check ist ein privates Projekt ohne Gewinnabsicht. Es gehört nicht zu YouTube oder Google.</p>
+  <p><a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutz</a></p>
+</footer>
+</body>
+</html>

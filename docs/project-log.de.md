@@ -106,6 +106,17 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - Übereinstimmung der Top 20 mit dem Lauf davor: 103 von 153 Videos nach 89 Minuten
   (vorher 119 von 152 nach 44 und 125 von 152 nach 27 Minuten, App 0.1.0 und 0.2.1).
 
+## 26.12.2026 – Website, App 0.4.1
+
+- Entscheidung: Erst einen durchgehend funktionierenden Prototyp bauen, danach bei
+  Digitalcourage und anderen anfragen. Bis dahin messen nur eigene Stationen.
+- Website unter `schieflage/website`: Startseite, Verfahren, Impressum, Datenschutz.
+  Sie entsteht stündlich aus dem Archiv und zeigt noch keine Ergebnisse. Uhrzeiten
+  fehlen absichtlich, weil sie bei wenigen Stationen zeigen, wann jemand zu Hause ist.
+- Anschrift und E-Mail stehen nur in `/etc/schieflage/contact.json` auf dem Server.
+- App 0.4.1: Der Hinweis zu den Nutzungsbedingungen war unvollständig. Sie verbieten
+  automatisierte Abfragen nur, soweit das Gesetz sie nicht erlaubt. Messablauf unverändert.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.

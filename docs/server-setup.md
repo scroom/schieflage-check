@@ -1,4 +1,4 @@
-# Setting up the server
+# Setting up server and website
 
 For Ubuntu 24.04 with Apache. The installation was rehearsed on a test system; it has not
 been used in production yet.
@@ -11,40 +11,50 @@ been used in production yet.
 | New user | `schieflage`, cannot log in, may only write to its data folder |
 | Program | `/opt/schieflage`, study plan in `/etc/schieflage/plan.json` |
 | Data | `/var/lib/schieflage`, about 1 GB per station in eight weeks |
-| Services | intake (only Apache can reach it), daily seal at 0:20, watch at 9:00 |
-| Apache | one new subdomain, as a separate step |
+| Website | plain files in `/var/www/schieflage-check`, rebuilt every hour |
+| Services | intake (only Apache can reach it), daily seal at 0:20, watch at 9:00, website |
+| Apache | two new sites, as a separate step |
 
 Other services and the firewall stay as they are.
 
 ## 1. Domain
 
-`daten.schieflage-check.de` must point to the server (A record, AAAA for IPv6).
+These names must point to the server (A record, and AAAA if it has IPv6):
+`schieflage-check.de`, `www.schieflage-check.de`, `daten.schieflage-check.de`. The mail
+address you give for the imprint must exist.
 
 ## 2. Copy and install
 
 On your own computer, in the project folder:
 
-    rsync -a --exclude node_modules --exclude .venv --exclude data ./ root@YOUR-SERVER:/root/schieflage-check/
+    rsync -a --exclude node_modules --exclude .venv --exclude data --exclude dist ./ root@YOUR-SERVER:/root/schieflage-check/
 
 On the server. Read the script first; messages about quiet stations go to the address:
 
     less /root/schieflage-check/deploy/install.sh
     bash /root/schieflage-check/deploy/install.sh --mail YOUR@ADDRESS
 
-## 3. Subdomain
+It asks for name, address, mail address and hosting company for the imprint. They are
+stored in `/etc/schieflage/contact.json`, only on the server and never in the project.
+
+## 3. Apache
 
     cd /root/schieflage-check
     cp deploy/apache-schieflage.conf /etc/apache2/sites-available/schieflage.conf
-    a2enmod proxy proxy_http
-    a2ensite schieflage
+    cp deploy/apache-website.conf /etc/apache2/sites-available/schieflage-website.conf
+    a2enmod proxy proxy_http headers
+    a2ensite schieflage schieflage-website
     apache2ctl configtest
 
 Only if that says `Syntax OK`:
 
     systemctl reload apache2
     certbot --apache --redirect -d daten.schieflage-check.de
+    certbot --apache --redirect -d schieflage-check.de -d www.schieflage-check.de
 
-`https://daten.schieflage-check.de` now shows a small status page.
+`https://schieflage-check.de` now shows the website and `https://daten.schieflage-check.de`
+a small status page. More domains for the same website: add them to `ServerAlias` in
+`schieflage-website.conf` and to the last command.
 
 ## 4. First station
 
@@ -55,7 +65,8 @@ Enter the code in the app, measure once, then:
     schieflage stations
     schieflage findings
 
-All searches should have arrived without findings.
+All searches should have arrived without findings. `schieflage website` shows them on the
+website at once; otherwise it is updated every hour.
 
 ## Every day
 
@@ -63,6 +74,12 @@ All searches should have arrived without findings.
 `schieflage decide`: suspicious deliveries wait there for a decision. Begin the name of a
 station that should deliver around the clock with "Permanent"; it is reported after 12
 hours of silence instead of 3 days.
+
+## Changing the website
+
+Texts and design are in `schieflage/website/`. Imprint, mail address and the link to the
+source code are in `/etc/schieflage/contact.json`. Afterwards: install again as in step 2,
+or for `contact.json` just `schieflage website`.
 
 ## New version
 

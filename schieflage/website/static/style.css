@@ -1,0 +1,94 @@
+/* Schieflage-Check. Deliberately no party colours: petrol, and the yellow-green of
+   the liquid in a spirit level, used only for the level itself.
+   Gidole follows the lettering of DIN 1451, the German standard for signs. */
+@font-face { font-family: Gidole; src: url(fonts/gidole.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url(fonts/source-serif-4.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+:root {
+  --petrol: #14535a; --petrol-deep: #0e3f45; --paper: #f7f9f9; --mist: #dde8e7;
+  --ink: #1b2b2e; --quiet: #4a5e61; --liquid: #d8e44c;
+  --signs: Gidole, "DIN Alternate", Bahnschrift, sans-serif;
+  --edge: max(1.25rem, calc((100vw - 68rem) / 2));
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.125rem/1.6 "Source Serif 4", Georgia, serif; }
+h1, h2, h3, nav, dt, th, .table-title, .brand, .level, footer.site { font-family: var(--signs); font-weight: 400; }
+h1 { font-size: clamp(2.5rem, 1.4rem + 4.6vw, 5rem); line-height: 1.04; letter-spacing: -.012em; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 1.4rem + 1.2vw, 2.3rem); line-height: 1.15; margin: 0 0 1rem; text-wrap: balance; }
+h3 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .25rem; }
+p, ul, dl, address { margin: 0 0 1rem; }
+address { font-style: normal; }
+p, li, dd { max-width: 41rem; }
+a { color: var(--petrol); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: var(--edge); top: .5rem; z-index: 2; background: #fff; padding: .5rem 1rem; }
+
+header.site { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding: 1.25rem var(--edge); }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.35rem; text-decoration: none; color: inherit; }
+.brand svg { width: 2rem; fill: var(--petrol); stroke: #fff; stroke-width: 0; }
+.brand path { stroke-width: 3.4; stroke-linecap: round; }
+nav { display: flex; gap: 1.5rem; }
+nav a { color: inherit; padding: .3rem 0; }
+nav [aria-current] { text-decoration: none; }
+.on-petrol { background: var(--petrol); color: #fff; }
+.on-petrol .brand svg { fill: #fff; stroke: var(--petrol); }
+
+.hero { background: var(--petrol); color: #fff; padding: clamp(1.25rem, 2.5vw, 2.25rem) var(--edge) 0; overflow: hidden; }
+.hero h1 { max-width: 21ch; }
+.hero h1 span, .whole, td { white-space: nowrap; }
+.lead { font-size: clamp(1.2rem, 1.1rem + .5vw, 1.4rem); line-height: 1.5; margin-top: 1.25rem; max-width: 40rem; }
+.level { --tilt: 0deg; --bubble: 0; --filled: 16.7%; padding: clamp(3rem, 6vw, 4.5rem) 0 3rem; font-size: 1.2rem; }
+.beam { position: relative; background: var(--mist); border-radius: 4px; padding: 5.2rem .9rem .9rem; rotate: var(--tilt); }
+.beam ol { list-style: none; display: grid; grid-template-columns: repeat(20, 1fr); gap: clamp(2px, .5vw, 6px); margin: 0; padding: 0; }
+.beam li { height: clamp(2.4rem, 5vw, 3.6rem); background: #fff; border-radius: 1px; }
+.beam li.taken { background: var(--petrol-deep); }
+.vial { position: absolute; top: 1.2rem; left: 50%; width: min(15rem, 55%); height: 2.8rem; translate: -50% 0; background: var(--liquid); border-radius: 1.4rem;
+  background-image: linear-gradient(90deg, transparent calc(50% - 2.2rem), var(--petrol-deep) 0 calc(50% - 2.05rem), transparent 0 calc(50% + 2.05rem), var(--petrol-deep) 0 calc(50% + 2.2rem), transparent 0); }
+.vial i { position: absolute; top: .45rem; left: calc(50% + var(--bubble) * 32%); width: 3.4rem; height: 1.9rem; translate: -50% 0; border-radius: 1rem; background: #f6fad0; border: 2px solid var(--petrol-deep); }
+.control { margin-top: clamp(2.5rem, 5vw, 3.75rem); display: grid; gap: .9rem; max-width: 41rem; line-height: 1.4; }
+.control input { appearance: none; width: 100%; height: 2.2rem; margin: 0; cursor: pointer; background: linear-gradient(90deg, #fff var(--filled), #7fa3a5 0) center / 100% 4px no-repeat; }
+.control input::-webkit-slider-thumb { appearance: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #fff; border: 5px solid var(--petrol-deep); outline: 2px solid #fff; }
+.control input::-moz-range-thumb { box-sizing: border-box; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #fff; border: 5px solid var(--petrol-deep); outline: 2px solid #fff; }
+.control [hidden] { display: none; }
+output { min-height: 2.9em; }
+output b { font-weight: 400; font-size: 1.5em; line-height: 1.2; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .beam { transition: rotate .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .vial i { transition: left .7s cubic-bezier(.3, 1.3, .5, 1); }
+}
+
+main > section:not(.hero), article { padding: clamp(2.75rem, 6vw, 5rem) var(--edge) 0; }
+main { padding-bottom: clamp(3rem, 7vw, 6rem); }
+.scroll { overflow-x: auto; margin: .5rem 0 .75rem; }
+.table-title { font-size: 1.2rem; line-height: 1.35; margin: 1.5rem 0 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .55rem 1.25rem .55rem 0; border-top: 1px solid #b7c7c6; vertical-align: baseline; }
+thead th { color: var(--quiet); border: 0; }
+tbody th { font-size: 1.2rem; }
+tbody tr:last-child > * { border-bottom: 1px solid #b7c7c6; }
+.note { color: var(--quiet); font-size: 1rem; }
+.reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.75rem 3.5rem; margin: 1.75rem 0 2rem; }
+dt { font-size: 1.35rem; line-height: 1.25; margin-bottom: .25rem; }
+dd { margin: 0; }
+main > section.contact { margin-top: clamp(3rem, 7vw, 6rem); padding-bottom: clamp(2.5rem, 5vw, 4rem); background: var(--mist); }
+main:has(.contact) { padding-bottom: 0; }
+.mail { font: 400 clamp(1.4rem, 1rem + 2.2vw, 2.3rem)/1.2 var(--signs); overflow-wrap: anywhere; }
+
+article h1 { font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem); }
+article h2 { margin-top: 3rem; }
+article ul { padding-left: 1.2rem; }
+article li { margin-bottom: .6rem; }
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 1.5rem 0 0; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 3.2rem 1fr; max-width: 44rem; margin-bottom: 1.1rem; }
+.steps li::before { content: counter(step); font: 400 2.6rem/1 var(--signs); color: var(--petrol); grid-row: 1 / 3; }
+.steps p { margin: 0; }
+
+footer.site { background: var(--petrol-deep); color: #fff; padding: 2rem var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 3rem; font-size: 1.1rem; }
+footer.site p { margin: 0; }
+footer.site a { color: inherit; margin-right: 1.25rem; display: inline-block; padding: .2rem 0; }
+@media (max-width: 40rem) {
+  th, td { padding-right: .8rem; font-size: 1rem; line-height: 1.35; }
+  tbody th { font-size: 1.1rem; }
+}

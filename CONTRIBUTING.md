@@ -20,6 +20,7 @@ Everybody should be able to check how we measure. So the most important rule is:
 | change what the hidden browser does | `app/src/search.js`, conditions in `app/src/browser.js` |
 | change or translate texts of the app | `app/locales/`; a new language is one new file |
 | add a check for suspicious packages | `server/checks.py` |
+| change texts or design of the website | `website/templates/`, `website/static/` |
 | change which data counts | rules at the top of `analysis/import_server.py` |
 | change the statistics | `analysis/analyze.py` |
 | change terms, country or pauses | `study/plan.json` |

@@ -67,6 +67,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `schieflage/analysis/` | import, statistics, channel coding |
 | `app/` | app for volunteers (Electron) |
 | `study/` | the study itself: terms, market, coding scheme |
+| `schieflage/website/` | public website, built from the archive every hour |
 | `deploy/` | installing the server |
 | `tests/`, `app/tests/` | tests; `./check.sh` runs them |
 | `docs/` | architecture, server setup, project log (German) |
@@ -77,11 +78,12 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 
 ## Status
 
-Under development. The app has been tested on Ubuntu; the server has not been set up
-for real yet. Before volunteers are invited, legal questions have to be settled.
+Under development. The app has been tested on Ubuntu; the server and the website
+have not been set up for real yet. Before volunteers are invited, legal questions have to be settled.
 
-**Please note:** YouTube's terms of service do not allow automated access without
-permission. The app keeps pauses, stops at every security check and never bypasses
+**Please note:** YouTube's terms of service prohibit automated access without permission,
+unless the law allows it. We consider the measurement permitted research, but no court has
+settled this. The app keeps pauses, stops at every security check and never bypasses
 one. It tells volunteers about this before the first measurement.
 
 ## Licence

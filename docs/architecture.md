@@ -17,9 +17,11 @@
    appends the delivery to the hash chain. The station gets a signed receipt.
 5. **Night.** Stations are compared with each other (`server/comparison.py`), and a seal
    of the hash chain is published.
-6. **Import.** On the researcher's computer everything is recalculated and imported by
+6. **Website.** Every hour `website/build.py` writes the public pages from the archive as
+   plain files. They show the state of the archive, never results or times of day.
+7. **Import.** On the researcher's computer everything is recalculated and imported by
    fixed rules (`analysis/import_server.py`).
-7. **Analysis.** `analysis/analyze.py` compares how visible each group is with how much
+8. **Analysis.** `analysis/analyze.py` compares how visible each group is with how much
    it uploads.
 
 ## Why it is built this way

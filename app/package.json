@@ -1,7 +1,7 @@
 {
   "name": "schieflage-check",
   "productName": "Schieflage-Check",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Measures which videos YouTube shows for political search terms",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://schieflage-check.de",

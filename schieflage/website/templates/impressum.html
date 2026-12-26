@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block title %}Impressum – Schieflage-Check{% endblock %}
+{% block content %}
+<article>
+  <h1>Impressum</h1>
+  <h2>Anbieter</h2>
+  <address>{{ contact.name }}<br>{{ contact.street }}<br>{{ contact.city }}</address>
+  <p>E-Mail: <a href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>
+  <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+  <p>{{ contact.name }}, Anschrift wie oben</p>
+  <h2>Fehler gefunden?</h2>
+  <p>Wenn hier etwas Falsches über dich oder deinen Kanal steht, schreib bitte an die Adresse oben. Jeder Hinweis wird geprüft, Fehler werden sichtbar berichtigt.</p>
+  <h2>Schriften</h2>
+  <p>Gidole und Source Serif 4, beide unter der SIL Open Font License.</p>
+</article>
+{% endblock %}

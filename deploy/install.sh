@@ -1,8 +1,11 @@
 #!/bin/bash
-# Installs or updates the intake server on Ubuntu 24.04. Changes nothing about Apache,
+# Installs or updates server and website on Ubuntu 24.04. Changes nothing about Apache,
 # the firewall or other services. Undo with uninstall.sh.
 #
 #   sudo bash deploy/install.sh [--mail address@example.org]
+#
+# The first time it asks for the details of the imprint. They are stored in
+# /etc/schieflage/contact.json, only on this server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Please start this with sudo."; exit 1; }
@@ -20,7 +23,7 @@ id schieflage >/dev/null 2>&1 || useradd --system --home-dir /var/lib/schieflage
 echo "3. Program to /opt/schieflage, study plan to /etc/schieflage"
 rm -rf /opt/schieflage/schieflage
 install -d -m 755 /opt/schieflage/schieflage /etc/schieflage
-cp -r schieflage/__init__.py schieflage/core schieflage/server /opt/schieflage/schieflage/
+cp -r schieflage/__init__.py schieflage/core schieflage/server schieflage/website /opt/schieflage/schieflage/
 chown -R root:root /opt/schieflage && chmod -R u=rwX,go=rX /opt/schieflage
 if [ ! -e /etc/schieflage/plan.json ]; then
   install -m 644 study/plan.json /etc/schieflage/
@@ -33,15 +36,21 @@ if [ "${1:-}" = --mail ] && [ -n "${2:-}" ]; then
   echo "SCHIEFLAGE_WATCH=--mail $2" > /etc/schieflage/watch.conf
 fi
 
-echo "4. Service, daily seal, watch"
+echo "4. Imprint of the website"
+install -d -m 755 -o schieflage -g schieflage /var/www/schieflage-check
+if [ ! -e /etc/schieflage/contact.json ]; then
+  python3 deploy/ask_contact.py /etc/schieflage/contact.json
+fi
+
+echo "5. Service, daily seal, watch, website"
 install -m 755 deploy/schieflage /usr/local/bin/schieflage
 install -m 644 deploy/schieflage*.service deploy/schieflage*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now schieflage.service schieflage-close-day.timer schieflage-watch.timer
+systemctl enable --now schieflage.service schieflage-close-day.timer schieflage-watch.timer schieflage-website.timer
 systemctl restart schieflage.service
 sleep 2
-if python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/', timeout=5)"; then
-  echo "Done. The service is running. It cannot be reached from outside yet."
-else
+if ! python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/', timeout=5)"; then
   echo "The service does not answer. Log: journalctl -u schieflage -n 30"; exit 1
 fi
+schieflage website
+echo "Done. Service and website are ready. They cannot be reached from outside yet."

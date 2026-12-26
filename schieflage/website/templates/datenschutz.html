@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block title %}Datenschutz – Schieflage-Check{% endblock %}
+{% block content %}
+<article>
+  <h1>Datenschutz</h1>
+  <p class="lead">Diese Website setzt keine Cookies, zählt keine Besuche und lädt nichts von fremden Servern.</p>
+
+  <h2>Verantwortlich</h2>
+  <address>{{ contact.name }}<br>{{ contact.street }}<br>{{ contact.city }}<br><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></address>
+
+  <h2>Wenn du die Website besuchst</h2>
+  <p>Dein Browser überträgt deine IP-Adresse, sonst könnte der Server nicht antworten. Der Webserver schreibt für diese Website kein Zugriffsprotokoll, die Adresse wird dort also nicht gespeichert. Rechtsgrundlage ist das berechtigte Interesse, die Website anzuzeigen (Art. 6 Abs. 1 Buchst. f DSGVO). Der Server steht bei {{ contact.hosting }}.</p>
+
+  <h2>Wenn du eine <span class="whole">E-Mail</span> schreibst</h2>
+  <p>Deine Nachricht und deine Adresse werden gespeichert, solange sie für die Antwort und mögliche Rückfragen nötig sind (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+
+  <h2>Wenn du eine Messstation betreibst</h2>
+  <p>Messstationen gibt es nur mit Einladung und nur mit deiner Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO). Gespeichert werden der Name, unter dem du eingeladen wurdest, das Bundesland, wenn du es angibst, dein Betriebssystem und die Zeitpunkte der Messungen. Deine IP-Adresse speichert der Server nicht.</p>
+  <p>Du kannst in der App jederzeit aufhören. Dann werden Name, Bundesland und Betriebssystem gelöscht. In der Sicherungskopie auf dem Server verschwinden sie in der folgenden Nacht, in älteren Sicherungen, sobald diese überschrieben werden. Die Messergebnisse bleiben unter einer Zufallsnummer erhalten.</p>
+
+  <h2>Wenn du einen YouTube-Kanal betreibst</h2>
+  <p>Die Messdaten enthalten, was die YouTube-Suche öffentlich zeigt: Titel, Kanalnamen, Vorschaubilder und Aufrufzahlen. Das Projekt speichert sie, um zu untersuchen, welche Inhalte die Suche zeigt (Art. 6 Abs. 1 Buchst. f DSGVO). Die Rohdaten sind nicht öffentlich.</p>
+  <p>Für die Auswertung sollen Kanäle später Gruppen zugeordnet werden, auch politischen. Bei Kanälen, die nicht offiziell zu einer Partei gehören, veröffentlicht das Projekt keine einzelne Zuordnung, sondern nur Zahlen für ganze Gruppen.</p>
+
+  <h2>Deine Rechte</h2>
+  <p>Du kannst Auskunft, Berichtigung, Löschung und Einschränkung verlangen, der Verarbeitung widersprechen, deine Daten in einem gängigen Format erhalten und eine Einwilligung jederzeit für die Zukunft widerrufen. Eine E-Mail genügt. Außerdem kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der <a href="https://www.ldi.nrw.de">Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen</a>.</p>
+</article>
+{% endblock %}

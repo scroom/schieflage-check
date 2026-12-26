@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% block title %}Schieflage-Check: Hat die YouTube-Suche politisch Schieflage?{% endblock %}
+{% block head %}<script src="static/level.js" defer></script>{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Hat die <span>YouTube-Suche</span> politisch Schieflage?</h1>
+  <p class="lead">Wer auf YouTube nach „Rente“ oder „Migration“ sucht, sieht zuerst etwa 20 Videos. Schieflage-Check misst, wer dort vorkommt, und vergleicht es damit, wie viel jede Seite hochlädt.</p>
+
+  <div class="level" data-level>
+    <div class="beam" aria-hidden="true">
+      <div class="vial"><i></i></div>
+      <ol>{% for place in range(20) %}<li{% if place < 2 %} class="taken"{% endif %}></li>{% endfor %}</ol>
+    </div>
+    <div class="control">
+      <label for="places">Angenommen, eine Gruppe lädt jedes zehnte Video hoch. Wie viele der 20 obersten Plätze bekommt sie?</label>
+      <input id="places" type="range" min="0" max="12" value="2" hidden>
+      <output for="places"><b>2 von 20 Plätzen:</b> genau ihr Anteil an den Videos. Im Lot.</output>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Noch gibt es kein Ergebnis</h2>
+  <p>Das Projekt ist im Aufbau. Gemessen wird schon, aber nur zur Probe. Ob es eine Schieflage gibt und in welche Richtung, lässt sich daraus nicht ablesen.</p>
+  <p>Anlass war eine Beobachtung: Bei einer einzelnen Suche nach „Politik“ schienen AfD-nahe Videos auffallend oft zu erscheinen. Das ist ein Verdacht und kein Befund. Deshalb ist das Verfahren so angelegt, dass es den Verdacht auch widerlegen kann.</p>
+</section>
+
+<section class="state">
+  <h2>Was im Archiv liegt</h2>
+{% if state.searches %}
+  <p>Bisher {{ "liegt eine Suche" if state.searches == 1 else "liegen %d Suchen"|format(state.searches) }} aus {{ "einem Tag" if state.days == 1 else "%d Tagen"|format(state.days) }} im Archiv.
+  {% if state.stations_active == 1 %}In den letzten 24 Stunden hat eine Messstation geliefert.{% elif state.stations_active %}In den letzten 24 Stunden haben {{ state.stations_active }} Messstationen geliefert.{% else %}In den letzten 24 Stunden hat keine Messstation geliefert.{% endif %}</p>
+  <p class="table-title" id="letzte">Letzte Messung je Suchbegriff und wie viele der Videos schon beim Mal davor zu sehen waren</p>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="letzte">
+  <table aria-labelledby="letzte">
+    <thead><tr><th scope="col">Suchbegriff</th><th scope="col">Gemessen</th><th scope="col">Sichtbare Treffer</th><th scope="col">Schon beim Mal davor</th></tr></thead>
+    <tbody>
+    {% for row in state.terms %}
+      <tr><th scope="row">{{ row.term }}</th>
+      {% if row.day %}<td>{{ row.day }}</td><td>{{ row.visible }}</td><td>{% if row.same is none %}erste Messung{% else %}{{ row.same }} von {{ row.videos }}{% endif %}</td>
+      {% else %}<td colspan="3">noch nicht gemessen</td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Diese Tabelle entsteht automatisch aus den Messdaten. Stand: {{ state.updated }}.</p>
+{% else %}
+  <p>Die erste Messstation wird gerade eingerichtet. Sobald sie liefert, steht hier für jeden Suchbegriff, wann zuletzt gemessen wurde und wie stark die Treffer wechseln.</p>
+{% endif %}
+</section>
+
+<section>
+  <h2>Warum du das prüfen kannst</h2>
+  <dl class="reasons">
+    <div><dt>Rohdaten zuerst</dt><dd>Zu jeder Suche wird gespeichert, was YouTube geschickt hat und was davon zu sehen war. Jeder Rang lässt sich neu berechnen.</dd></div>
+    <div><dt>Nichts wird nachträglich geändert</dt><dd>Jede Lieferung ist unterschrieben. Jede Nacht wird das Archiv versiegelt, und das <a href="https://daten.schieflage-check.de/seals.json">Siegel ist öffentlich</a>. Wer später etwas ändert, fällt auf.</dd></div>
+    <div><dt>Offener Code</dt><dd>{% if contact.source_url %}Das <a href="{{ contact.source_url }}">ganze Programm</a> steht unter der freien Lizenz AGPL.{% else %}Das Programm steht unter der freien Lizenz AGPL. Bis zur Veröffentlichung schicken wir dir den Code auf Anfrage.{% endif %} Große Teile sind mit Hilfe von KI geschrieben. Automatische Tests prüfen die wichtigsten Schritte.</dd></div>
+    <div><dt>Kein Geld im Spiel</dt><dd>Das Projekt verkauft nichts, zeigt keine Werbung und wird privat bezahlt.</dd></div>
+  </dl>
+  <p><a href="methode.html">So wird gemessen, mit allen Grenzen</a></p>
+</section>
+
+<section id="kontakt" class="contact">
+  <h2>Hilf mit, Fehler zu finden</h2>
+  <p>Gesucht werden Menschen und Organisationen, die sich mit Recht, Statistik, Datenschutz oder Plattformen auskennen und das Vorhaben kritisch prüfen. Messstationen bei Freiwilligen kommen erst, wenn die rechtlichen Fragen geklärt sind.</p>
+  <p><a class="mail" href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>
+</section>
+{% endblock %}

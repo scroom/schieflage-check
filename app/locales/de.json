@@ -54,7 +54,7 @@
   "sending_resume": "Übertragung fortsetzen",
 
   "notice_title": "Bevor du das erste Mal misst",
-  "notice_terms_of_use": "Die App ruft automatisch Suchseiten von YouTube auf. Die Nutzungsbedingungen von YouTube erlauben automatisierte Abfragen nicht ohne Zustimmung.",
+  "notice_terms_of_use": "Die App ruft automatisch Suchseiten von YouTube auf. Die Nutzungsbedingungen von YouTube verbieten automatisierte Abfragen ohne Genehmigung, soweit das Gesetz sie nicht erlaubt. Wir halten sie für erlaubte Forschung, gerichtlich geklärt ist das nicht.",
   "notice_connection": "Die App nutzt dabei deinen Internetanschluss, aber keines deiner Konten. Es kann passieren, dass YouTube dir danach zeitweise Sicherheitsabfragen zeigt.",
   "notice_choice": "Ob du die App benutzt, entscheidest du selbst.",
   "notice_ok": "Verstanden, weiter",
@@ -68,7 +68,7 @@
   "join_leave_title": "Aufhören kannst du jederzeit",
   "join_leave": "mit „Teilnahme beenden“. Dann löscht der Server deinen Namen und deine Region. Die schon gelieferten Suchergebnisse bleiben ohne deinen Namen erhalten, weil die Auswertung sonst nachträglich veränderbar wäre.",
   "join_know_title": "Gut zu wissen",
-  "join_know": "Wir sehen, unter welchem Namen wir dich eingeladen haben und wann deine Station misst. Die Nutzungsbedingungen von YouTube erlauben automatisierte Abfragen nicht ohne Zustimmung.",
+  "join_know": "Wir sehen, unter welchem Namen wir dich eingeladen haben und wann deine Station misst. Die Nutzungsbedingungen von YouTube verbieten automatisierte Abfragen ohne Genehmigung, soweit das Gesetz sie nicht erlaubt. Wir halten sie für erlaubte Forschung, gerichtlich geklärt ist das nicht.",
   "join_code": "Einladungscode",
   "join_region": "Bundesland",
   "join_no_region": "keine Angabe",

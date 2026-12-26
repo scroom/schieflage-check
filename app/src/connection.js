@@ -9,7 +9,7 @@ const { Outbox } = require('./outbox');
 const SERVER = 'https://daten.schieflage-check.de';
 // Version of the consent text in locales/*.json (keys join_*). Raise it whenever its
 // meaning changes; the server stores it for each station.
-const CONSENT_VERSION = '2026-12-26';
+const CONSENT_VERSION = '2026-12-26.2';
 
 const sha256 = (content) => crypto.createHash('sha256').update(content).digest('hex');
 const publicKeyText = (key) => Buffer.from(crypto.createPublicKey(key).export({ format: 'jwk' }).x, 'base64url').toString('base64');

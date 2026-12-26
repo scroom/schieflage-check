@@ -1,0 +1,11 @@
+[Unit]
+Description=Schieflage-Check: build the public website
+
+[Service]
+Type=oneshot
+User=schieflage
+Group=schieflage
+Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/schieflage
+ExecStart=/usr/bin/python3 -m schieflage.server.admin website
+UMask=0022

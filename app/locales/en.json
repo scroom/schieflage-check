@@ -54,7 +54,7 @@
   "sending_resume": "Resume sending",
 
   "notice_title": "Before you measure for the first time",
-  "notice_terms_of_use": "The app opens YouTube search pages automatically. YouTube's terms of service do not allow automated access without permission.",
+  "notice_terms_of_use": "The app opens YouTube search pages automatically. YouTube's terms of service prohibit automated access without permission, unless the law allows it. We consider it permitted research, but no court has settled this.",
   "notice_connection": "The app uses your internet connection, but none of your accounts. YouTube may show you security checks for a while afterwards.",
   "notice_choice": "Whether you use the app is up to you.",
   "notice_ok": "Understood, continue",
@@ -68,7 +68,7 @@
   "join_leave_title": "You can stop at any time",
   "join_leave": "with “Leave the project”. The server then deletes your name and region. Results already delivered are kept without your name, because the analysis could be altered afterwards otherwise.",
   "join_know_title": "Good to know",
-  "join_know": "We can see the name we invited you under and when your station measures. YouTube's terms of service do not allow automated access without permission.",
+  "join_know": "We can see the name we invited you under and when your station measures. YouTube's terms of service prohibit automated access without permission, unless the law allows it. We consider it permitted research, but no court has settled this.",
   "join_code": "Invitation code",
   "join_region": "Region",
   "join_no_region": "not specified",
