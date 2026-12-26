@@ -133,6 +133,20 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - Die grobe Einordnung vom Oktober nach Titeln wird nicht veröffentlicht, weil sie nicht
   nach dem Codebuch und nicht von mehreren Personen gemacht wurde.
 
+## 26.12.2026 – Vorergebnisse um Oktober und Nachrichtenmedien ergänzt
+
+- Grundlage: Lauf 4 vom 25.10. (00:17 Uhr, 156 Treffer, 120 mit bekanntem Kanal) und die vier
+  Läufe vom 26.12. (616 Treffer, 461 mit bekanntem Kanal), jeweils ohne Kanaltreffer.
+- Private Nachrichtenmedien, Oktober / Dezember: WELT 31/137, BILD 5/11, F.A.Z. 3/4, NIUS mit
+  „Achtung, Reichelt!“ 3/10, Weltwoche 0/4, Apollo News 0/4, DIE ZEIT 1/3, ntv 3/6,
+  wallstreetONLINE 0/4, POLITICO 0/1, Cicero 0/1. Summe 46/185.
+- Mitgezählt: „Ronzheimer und 2 weitere“ bei BILD (1/1), gemeinsame Videos mit „WELT
+  Netzreporter“ bei WELT (0/2). Öffentlich-rechtliche Kanäle: 30/104.
+- Einordnung nur nach veröffentlichten Quellen: eurotopics (WELT, BILD, F.A.Z. konservativ;
+  DIE ZEIT linksliberal; Weltwoche rechts) und Klawitter 2025, MedienPädagogik 59 (NIUS).
+  Apollo News steht nicht auf der Website, weil dafür noch eine geeignete Quelle fehlt.
+- „Bundestag“: AfD-Fraktion 7 von 18 und 25 von 42 Treffern mit bekanntem Kanal.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.
