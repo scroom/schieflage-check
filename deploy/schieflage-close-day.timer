@@ -1,5 +1,5 @@
 [Unit]
-Description=Schieflage-Check: compare stations, seal the day, back up
+Description=Schieflage-Check: seal the day, compare stations, back up
 
 [Timer]
 OnCalendar=*-*-* 00:20:00 Europe/Berlin

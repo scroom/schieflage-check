@@ -13,6 +13,8 @@ from .chain import fingerprint
 from .page_parser import parse_page
 from .ranking import rank_entries
 
+MAX_ENTRIES = 1000  # real pages had at most 124
+
 
 def package_path(folder, sha256):
     return Path(folder) / "packages" / sha256[:2] / f"{sha256}.json.gz"
@@ -27,4 +29,13 @@ def load_package(folder, sha256):
 
 
 def rank_package(package, top_n):
-    return rank_entries(parse_page(json.loads(package["page"])), package["visibility"], top_n)
+    """Raises an error if the page cannot be real. The server checks this once on arrival
+    and notes "unreadable"; everything later only uses deliveries without such a finding."""
+    entries, tiles = parse_page(json.loads(package["page"])), package["visibility"]["tiles"]
+    if max(len(entries), len(tiles)) > MAX_ENTRIES:
+        raise ValueError("too many entries")
+    for entry in entries:
+        for name in ("video_id", "title", "channel_name", "channel_id"):
+            if not isinstance(entry[name], (str, type(None))):
+                raise ValueError(f"{name} is not a text")
+    return rank_entries(entries, package["visibility"], top_n)

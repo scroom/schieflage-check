@@ -1,7 +1,7 @@
 # Setting up server and website
 
-For Ubuntu 24.04 with Apache. The installation was rehearsed on a test system; it has not
-been used in production yet.
+For Ubuntu 24.04 with Apache. The installation was rehearsed on a test system with systemd
+and Apache; it has not been used in production yet.
 
 ## What happens on the server
 
@@ -15,7 +15,12 @@ been used in production yet.
 | Services | intake (only Apache can reach it), daily seal at 0:20, watch at 9:00, website |
 | Apache | two new sites, as a separate step |
 
-Other services and the firewall stay as they are.
+Other services and the firewall stay as they are. With less than 10 GB of free disk space
+the server accepts nothing more, so that the others keep running.
+
+Whoever can change the GitHub project can change what runs here after the next update.
+Protect that account with two-factor authentication, and look at the changes before you
+install them (see "New version").
 
 ## 1. Domain
 
@@ -88,7 +93,9 @@ Imprint, mail address and the link to the source code are in
 
 ## New version
 
-    git -C /root/schieflage-check pull
+    cd /root/schieflage-check
+    git fetch && git diff HEAD origin/main   # what is new?
+    git pull
     bash /root/schieflage-check/deploy/install.sh
 
 Your `/etc/schieflage/plan.json` is kept, and the script

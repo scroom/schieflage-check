@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 from ..core.clock import parse_time, to_text, window_of
 from ..core.package import load_package, rank_package
+from .checks import TRUSTED
 
 FINDING = "out_of_line"
 MIN_OTHER_STATIONS = 3
@@ -30,7 +31,7 @@ def group_by_window(db, since, zone):
     """{(window, term): {station: delivery}}, only the first one of each station."""
     groups = defaultdict(dict)
     for row in db.execute("SELECT number, station, term, measured, sha256 FROM deliveries "
-                          "WHERE status = 'ok' AND series = 'main' AND received >= ? ORDER BY number",
+                          f"WHERE status = 'ok' AND series = 'main' AND received >= ? AND {TRUSTED} ORDER BY number",
                           (to_text(since),)):
         measured = parse_time(row["measured"])
         if measured:

@@ -7,7 +7,10 @@ from datetime import datetime
 from urllib.parse import quote
 
 
-def video(video_id, channel="UC1", renderer="videoRenderer"):
+CHANNEL = "UC" + "1" * 22
+
+
+def video(video_id, channel=CHANNEL, renderer="videoRenderer"):
     return {renderer: {
         "videoId": video_id, "title": {"runs": [{"text": f"Title {video_id}"}]},
         "ownerText": {"runs": [{"text": f"Channel {channel}", "navigationEndpoint": {

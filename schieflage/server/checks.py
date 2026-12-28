@@ -23,6 +23,14 @@ FOREIGN_TILES_ALLOWED = 2  # real pages show one or two tiles that are missing i
 # Findings about form only. They decide by rule whether a search counts and say
 # nothing against the honesty of a station.
 FORMAL = {"not_planned", "no_assignment", "late", "unknown_version"}
+NOT_FORMAL = "finding NOT IN ({})".format(", ".join(f"'{name}'" for name in sorted(FORMAL)))
+
+# SQL condition for deliveries that nothing speaks against. If a person has decided,
+# the last decision counts. Everything that opens packages must use it, so that a
+# manipulated station cannot stop the nightly work or appear on the website.
+TRUSTED = f"""COALESCE(
+    (SELECT use FROM decisions WHERE decisions.number = deliveries.number ORDER BY id DESC LIMIT 1),
+    number NOT IN (SELECT number FROM findings WHERE {NOT_FORMAL})) = 1"""
 
 
 def _protobuf_fields(data):
@@ -130,7 +138,8 @@ def check_content(package, page, plan):
     foreign = [video_id for video_id in shown[:plan["top_n"]] if video_id not in known]
     if len(foreign) > FOREIGN_TILES_ALLOWED:
         yield "foreign_tiles", f"{len(foreign)} tiles are not part of the page"
-    if search["status"] == "ok" and rank_package(package, plan["top_n"]).visible < plan["min_results"]:
+    visible = rank_package(package, plan["top_n"]).visible
+    if search["status"] == "ok" and visible < plan["min_results"]:
         yield "too_few_results", ""
 
 
@@ -142,6 +151,7 @@ def check_package(package, assignment, plan, received):
             page = json.loads(package["page"])
             session, _ = read_session(page)
             findings += check_content(package, page, plan)
-        except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError) as error:
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError,
+                OverflowError, RecursionError) as error:
             findings.append(("unreadable", type(error).__name__))
     return findings, session

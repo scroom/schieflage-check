@@ -172,6 +172,25 @@ und „Klimaschutz“ stimmen Kachel für Kachel mit den Screenshots überein.
 - Umfang bisher: 64 verschiedene Kanäle in den vier Läufen vom 26.12., davon 7 bereits in
   der Medienliste. Es kommen je Lauf nur wenige neue dazu.
 
+## 29.12.2026 – Sicherheitsprüfung vor der Installation auf dem Server
+
+Selbst geprüft und mit nachgestellten Angriffen belegt, keine unabhängige Prüfung. Behoben:
+
+- Ohne Einladung: 30 falsche Codes je Stunde sperrten den Beitritt für alle, und jeder falsche
+  Code vergrößerte die Datenbank. Zähler entfernt, Codes mit 80 Zufallsbits sind nicht zu erraten.
+- Ohne Einladung: Zwei langsame Verbindungen legten die Annahme lahm. Jetzt mit Threads.
+- Mit Einladung: Abgelehnte Pakete blieben auf der Festplatte liegen. Unter 10 GB freiem Platz
+  nimmt der Server nichts mehr an, die App versucht es später erneut.
+- Mit Einladung: Manipulierte Seiten konnten Siegel, Sicherung und Website verhindern. Unmögliche
+  Pakete gelten als `unreadable`. Alles, was Pakete öffnet, nutzt nur unverdächtige
+  (`checks.TRUSTED`). Versiegelt wird jetzt vor dem Vergleich, gesichert in jedem Fall.
+- Die Wache meldet auch fehlende Sicherungen und eine volle Festplatte.
+- Alle Dienste mit fremden Daten laufen abgeschottet, die Website-Adresse führt kein PHP aus.
+
+Geprüft: `install.sh`, Dienste und Zeitpläne unter echtem systemd, der Weg durch Apache, acht
+echte Suchen ohne Befund. In den gespeicherten Seiten steht keine IP-Adresse. Messteil der App
+unverändert.
+
 ## Offen
 
 - Suchbegriffe für Pilot und Haupterhebung endgültig festlegen.

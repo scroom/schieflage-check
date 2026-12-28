@@ -21,8 +21,8 @@ Rating channels:
   forget-rater RATER            remove name and access (someone has left)
 
 Runs by itself:
-  close-day                     compare stations, list new channels, seal the day, back up
-  watch [--mail ADDRESS]        report stations that have gone quiet
+  close-day                     seal the day, compare stations, list new channels, back up
+  watch [--mail ADDRESS]        report quiet stations, a missing backup and a full disk
   website                       build the public website
 """
 
@@ -30,6 +30,7 @@ import argparse
 import secrets
 import subprocess
 import sys
+import time
 from datetime import timedelta
 from email.message import EmailMessage
 from zoneinfo import ZoneInfo
@@ -40,7 +41,7 @@ from ..core.rating import read_scheme
 from ..website.build import build as build_website
 from . import rating
 from .api import create_app, plan_file, read_plan
-from .checks import FORMAL
+from .checks import NOT_FORMAL
 from .comparison import compare_stations
 from .intake import code_hash
 from .signing import sign
@@ -51,7 +52,7 @@ QUIET_AFTER = timedelta(days=3)
 PERMANENT_QUIET_AFTER = timedelta(hours=12)
 INCOMPLETE_SHARE = 0.2           # from this share of incomplete runs a station is reported
 INCOMPLETE_MIN_RUNS = 5
-NOT_FORMAL = "finding NOT IN ({})".format(", ".join(f"'{name}'" for name in sorted(FORMAL)))
+BACKUP_OVERDUE = timedelta(days=2)
 
 
 # --- Queries --------------------------------------------------------------
@@ -176,19 +177,30 @@ class Admin:
         print("The archive is intact: hash chain, files and seals match.")
 
     def close_day(self, _):
+        """Seal first and back up in any case: the rest opens packages from outside."""
         now = self.storage.clock()
+        self.seal_yesterday(now)
+        try:
+            self.look_for_suspicious(now)
+            self.list_channels()
+        finally:
+            self.storage.back_up()
+
+    def look_for_suspicious(self, now):
         for outlier in compare_stations(self.storage, self.plan, now - timedelta(days=2)):
             print(f"Suspicious: {outlier.station}, {outlier.term}, window {outlier.window}: "
                   f"only {outlier.shared:g} shared results (delivery {outlier.number})")
-        self.list_channels()
-        yesterday = (now.astimezone(ZoneInfo(self.zone)) - timedelta(days=1)).strftime("%Y-%m-%d")
-        with self.storage.connect(writing=True) as db:
+        with self.storage.connect() as db:
             for station, (incomplete, total) in incomplete_runs(db, now).items():
                 if total >= INCOMPLETE_MIN_RUNS and incomplete / total > INCOMPLETE_SHARE:
                     print(f"Suspicious: {station}, {incomplete} of {total} announced runs are incomplete")
             waiting = len(open_cases(db))
             if waiting:
                 print(f"{waiting} suspicious deliveries wait for a decision: schieflage open")
+
+    def seal_yesterday(self, now):
+        yesterday = (now.astimezone(ZoneInfo(self.zone)) - timedelta(days=1)).strftime("%Y-%m-%d")
+        with self.storage.connect(writing=True) as db:
             if not db.execute("SELECT 1 FROM seals WHERE day = ?", (yesterday,)).fetchone():
                 ends = []
                 for table in ("deliveries", "ratings"):
@@ -198,7 +210,6 @@ class Admin:
                 db.execute("INSERT INTO seals (day, last_number, link, last_rating, rating_link, created, signature) "
                            "VALUES (?, ?, ?, ?, ?, ?, ?)", (yesterday, *ends, to_text(now), sign(self.key, message)))
                 print(f"Seal {yesterday}: {ends[0]} deliveries, {ends[2]} ratings, {ends[1]}")
-        self.storage.back_up()
 
     # Rating channels
     def invite_rater(self, args):
@@ -242,16 +253,23 @@ class Admin:
     def watch(self, args):
         with self.storage.connect() as db:
             quiet = quiet_stations(db, self.storage.clock())
-        if not quiet:
-            return print("All stations are delivering.")
-        report = "\n".join(f"{row['name']} ({row['station']}): last delivery {local_text(row['last'], self.zone)}"
-                           for row in quiet)
+        problems = [f"{row['name']} ({row['station']}): last delivery {local_text(row['last'], self.zone)}"
+                    for row in quiet]
+        files = [self.storage.folder / name for name in ("backup.sqlite", "server.key")]  # the key: when it all began
+        newest = max(file.stat().st_mtime for file in files if file.exists())
+        if time.time() - newest > BACKUP_OVERDUE.total_seconds():
+            problems.append("The nightly seal and backup are missing. Log: journalctl -u schieflage-close-day")
+        if not self.storage.has_space():
+            problems.append("The disk is almost full. No deliveries are accepted at the moment.")
+        if not problems:
+            return print("Everything is fine.")
+        report = "\n".join(problems)
         print(report)
         if args.mail:
             mail = EmailMessage()
-            mail["Subject"] = f"Schieflage-Check: {len(quiet)} station(s) quiet"
+            mail["Subject"] = f"Schieflage-Check: {len(problems)} problem(s)"
             mail["To"] = mail["From"] = args.mail
-            mail.set_content("These stations have not delivered for a while:\n\n" + report)
+            mail.set_content(report + "\n")
             subprocess.run(["/usr/sbin/sendmail", "-t"], input=mail.as_bytes(), check=True)
 
     def website(self, _):

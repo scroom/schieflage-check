@@ -1,5 +1,5 @@
 [Unit]
-Description=Schieflage-Check: report stations that have gone quiet
+Description=Schieflage-Check: report quiet stations, a missing backup and a full disk
 
 [Timer]
 OnCalendar=*-*-* 09:00:00 Europe/Berlin

@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import os
 import random
 import sqlite3
 from datetime import timedelta
@@ -10,7 +11,9 @@ import pytest
 from conftest import TERMS, Station
 from pages import pack, package, video_ids
 from schieflage.core.chain import fingerprint
+from schieflage.server.checks import FORMAL
 from schieflage.server.signing import is_valid
+from schieflage.website.build import archive_state
 
 
 def answer(status, reason):
@@ -30,10 +33,11 @@ def test_an_invitation_works_once(server):
     assert second.join(server.admin("invite", "Ben"), region="Atlantis") == answer(400, "unknown_region")
 
 
-def test_guessing_codes_is_stopped(server):
-    guesser = Station(server, join=False)
-    results = [guesser.join("AAAA-AAAA-AAAA-AAAA")[0] for _ in range(31)]
-    assert results == [403] * 30 + [429]
+def test_wrong_codes_neither_lock_others_out_nor_fill_the_database(server):
+    before = server.rows("SELECT COUNT(*) FROM log")
+    assert {Station(server, join=False).join("AAAA-AAAA-AAAA-AAAA")[0] for _ in range(40)} == {403}
+    assert server.rows("SELECT COUNT(*) FROM log") == before
+    assert Station(server, join=False).join(server.admin("invite", "Anna"))[0] == 200
 
 
 def test_invitations_expire(server):
@@ -321,3 +325,89 @@ def test_status_page(server, station):
     server.admin("close-day")
     assert b"Searches in total" in server.web.get("/").data
     assert len(server.web.get("/seals.json").get_json()["seals"]) == 1
+
+
+# --- Manipulated stations with a valid invitation --------------------------------------
+
+def tampered(station, change, term="Politik"):
+    """A package whose page was changed by hand. Returns the number of the delivery."""
+    server, assignment = station.server, station.assignment()["assignment"]
+    content = package(term, server.time, video_ids(500), assignment)
+    server.wait(seconds=20)
+    page = json.loads(content["page"])
+    change(content, page)
+    content["page"] = json.dumps(page)
+    status, receipt = station.deliver(content)
+    assert status == 200
+    return receipt["number"]
+
+
+def first_video(page):
+    results = page["contents"]["twoColumnSearchResultsRenderer"]["primaryContents"]["sectionListRenderer"]
+    return results["contents"][0]["itemSectionRenderer"]["contents"][0]["videoRenderer"]
+
+
+@pytest.mark.parametrize("change", [
+    lambda content, page: page.update(contents=5),
+    lambda content, page: first_video(page)["ownerText"]["runs"][0].update(text={"x": 1}),
+    lambda content, page: first_video(page).update(title=7),
+    lambda content, page: content["visibility"].update(tiles=[[f"x{number}", True, -1] for number in range(1001)]),
+    lambda content, page: content["search"].update(time="0001-01-01T00:00:00+14:00"),
+], ids=["no page", "channel name", "title", "too many tiles", "absurd time"])
+def test_a_manipulated_package_stops_neither_the_night_nor_the_website(server, station, change):
+    station.run()
+    honest = archive_state(server.storage, server.plan)
+    server.wait(hours=6)
+    number = tampered(station, change)
+    assert server.findings(number) - FORMAL
+    assert archive_state(server.storage, server.plan)["terms"] == honest["terms"]
+    server.wait(days=1)
+    server.admin("close-day")
+    assert server.rows("SELECT last_number FROM seals") == [(number,)]
+
+
+def test_the_day_is_sealed_and_backed_up_even_if_the_comparison_fails(server, station, monkeypatch):
+    station.run()
+    server.wait(days=1)
+    monkeypatch.setattr("schieflage.server.admin.compare_stations", lambda *_: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        server.admin("close-day")
+    assert server.rows("SELECT last_number FROM seals") == [(3,)] and (server.folder / "backup.sqlite").exists()
+
+
+def test_refused_packages_leave_no_files(server, station):
+    assignment = station.assignment()["assignment"]
+    answers = [station.deliver(package("Politik", server.time, video_ids(first), assignment))[0]
+               for first in range(5)]
+    assert answers == [200, 409, 409, 409, 409]
+    assert len(list((server.folder / "packages").rglob("*.gz"))) == 1
+
+
+def test_a_full_disk_stops_deliveries_and_is_reported(server, station, monkeypatch, capsys):
+    monkeypatch.setattr("schieflage.server.storage.MIN_FREE_BYTES", 10 ** 18)
+    content = package("Politik", server.time, video_ids(1))
+    assert station.deliver(content) == answer(503, "no_space")  # the app tries again later
+    assert not list(server.folder.rglob("*.gz"))
+    server.admin("watch")
+    assert "disk is almost full" in capsys.readouterr().out
+    monkeypatch.undo()
+    assert station.deliver(content)[0] == 200
+
+
+def test_nothing_that_controls_a_terminal_gets_into_the_archive(server, station, capsys):
+    assert station.deliver(package("\x1b]0;x\x07", server.time, video_ids(1)))[0] == 400
+    station.deliver(package("Politik", server.time, video_ids(1), measurement_version="\x1b[2Jv9"))
+    capsys.readouterr()
+    server.admin("findings")
+    assert "?[2Jv9" in capsys.readouterr().out
+
+
+def test_a_missing_backup_is_reported(server, monkeypatch, capsys):
+    server.admin("close-day")
+    capsys.readouterr()
+    server.admin("watch")
+    assert "backup" not in capsys.readouterr().out
+    os.utime(server.folder / "backup.sqlite", (0, 0))
+    os.utime(server.folder / "server.key", (0, 0))
+    server.admin("watch")
+    assert "backup are missing" in capsys.readouterr().out

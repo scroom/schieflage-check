@@ -12,7 +12,9 @@ Works without a web server; rating_pages.py shows the pages. Rules:
 """
 
 import json
+import re
 import secrets
+import sqlite3
 from datetime import timedelta
 from urllib.parse import urlsplit
 
@@ -20,13 +22,14 @@ from ..core.chain import GENESIS, chain_link, fingerprint
 from ..core.clock import to_text
 from ..core.package import load_package, rank_package
 from ..core.rating import NO_PARTY, preset_channels, questions_version
-from .checks import FORMAL
+from .checks import TRUSTED
 from .intake import Rejected, code_hash
 from .storage import FORGOTTEN
 
 SESSION_DAYS = 30
 CONSENT_VERSION = "2026-12-27"
-MAX_NOTE, MAX_ADDRESS = 1000, 500
+MAX_NOTE, MAX_ADDRESS, MAX_NAME = 1000, 500, 100
+CHANNEL_ID = re.compile(r"UC[A-Za-z0-9_-]{22}")  # becomes part of a link, so nothing else is accepted
 
 
 # --- People ----------------------------------------------------------------------
@@ -86,18 +89,16 @@ def collect_channels(storage, plan, scheme):
         last = db.execute("SELECT time, details FROM log WHERE event = 'channels_collected' "
                           "ORDER BY id DESC LIMIT 1").fetchone()
         done, last_time = (int(last["details"]), last["time"]) if last else (0, "")
-        approved = {row["number"] for row in  # suspicious ones that somebody has allowed since then
-                    db.execute("SELECT number FROM decisions WHERE use = 1 AND time >= ?", (last_time,))}
-        suspicious = {row["number"] for row in db.execute("SELECT number, finding FROM findings")
-                      if row["finding"] not in FORMAL} - approved
-        deliveries = [row for row in db.execute("SELECT number, sha256 FROM deliveries WHERE series = 'main' "
-                                                "AND status = 'ok' ORDER BY number")
-                      if (row["number"] > done or row["number"] in approved) and row["number"] not in suspicious]
+        deliveries = db.execute(  # new ones, and older ones somebody has decided about since then
+            f"SELECT number, sha256 FROM deliveries WHERE series = 'main' AND status = 'ok' AND {TRUSTED} "
+            "AND (number > ? OR number IN (SELECT number FROM decisions WHERE time >= ?)) ORDER BY number",
+            (done, last_time)).fetchall()
     presets, seen = preset_channels(scheme), {}
     for delivery in deliveries:
         for entry in rank_package(load_package(storage.folder, delivery["sha256"]), plan["top_n"]).entries:
-            if entry["rank"] and entry["channel_id"] and entry["channel_id"] not in presets:
-                seen.setdefault(entry["channel_id"], entry["channel_name"] or entry["channel_id"])
+            channel_id, name = entry["channel_id"], entry["channel_name"] or entry["channel_id"]
+            if entry["rank"] and CHANNEL_ID.fullmatch(channel_id or "") and channel_id not in presets:
+                seen.setdefault(channel_id, "".join(filter(str.isprintable, name))[:MAX_NAME])
     with storage.connect(writing=True) as db:
         before = db.total_changes
         for channel_id, name in seen.items():
@@ -196,7 +197,10 @@ def store_rating(storage, rater, channel_id, answers, scheme):
         last = db.execute("SELECT number, link FROM ratings ORDER BY number DESC LIMIT 1").fetchone()
         number, previous = (last["number"] + 1, last["link"]) if last else (1, GENESIS)
         sha256, received = fingerprint(text.encode()), storage.now()
-        db.execute("INSERT INTO ratings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                   (number, rater["rater"], channel_id, current["round"], rater["trial"], text, sha256, received,
-                    chain_link(previous, number, rater["rater"], channel_id, sha256, received)))
+        try:
+            db.execute("INSERT INTO ratings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (number, rater["rater"], channel_id, current["round"], rater["trial"], text, sha256, received,
+                        chain_link(previous, number, rater["rater"], channel_id, sha256, received)))
+        except sqlite3.IntegrityError:  # clicked twice, both arrived at the same time
+            raise Rejected(409, "not_your_turn")
     return number

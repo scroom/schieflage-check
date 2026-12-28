@@ -15,12 +15,12 @@ def to_text(moment):
 
 
 def parse_time(text):
-    """Reads a time with a time zone. Unreadable or without a zone: None."""
+    """Reads a time with a time zone. Unreadable, without a zone or absurd: None."""
     try:
         moment = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
     except ValueError:
         return None
-    return moment if moment.tzinfo else None
+    return moment if moment.tzinfo and 2000 < moment.year < 2100 else None
 
 
 def window_of(moment, zone):

@@ -21,6 +21,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 
 from ..core.clock import parse_time, to_text
 from ..core.package import load_package, rank_package
+from ..server.checks import TRUSTED
 
 HERE = Path(__file__).parent
 PAGES = ("index.html", "methode.html", "datenschutz.html", "impressum.html")
@@ -54,8 +55,9 @@ def archive_state(storage, plan):
     zone = plan["market"]["timezone"]
     day_ago = to_text(storage.clock() - timedelta(days=1))
     with storage.connect() as db:
-        measured = [row[0] for row in db.execute("SELECT measured FROM deliveries WHERE series = 'main'")]
-        stations = db.execute("SELECT COUNT(DISTINCT station) FROM deliveries WHERE received > ?",
+        measured = [row[0] for row in db.execute(
+            f"SELECT measured FROM deliveries WHERE series = 'main' AND {TRUSTED}")]
+        stations = db.execute(f"SELECT COUNT(DISTINCT station) FROM deliveries WHERE received > ? AND {TRUSTED}",
                               (day_ago,)).fetchone()[0]
         seal = db.execute("SELECT day, link FROM seals ORDER BY day DESC LIMIT 1").fetchone()
         terms = dict.fromkeys(term for terms in plan["terms"].values() for term in terms)
@@ -74,12 +76,11 @@ def archive_state(storage, plan):
 def term_state(storage, db, plan, term):
     """Latest search for a term, compared with the one before by the same station."""
     state = {"term": term, "day": None, "visible": None, "same": None, "videos": None}
-    latest = db.execute("SELECT * FROM deliveries WHERE term = ? AND series = 'main' AND status = 'ok' "
-                        "ORDER BY number DESC LIMIT 1", (term,)).fetchone()
+    usable = f"SELECT * FROM deliveries WHERE term = ? AND series = 'main' AND status = 'ok' AND {TRUSTED} "
+    latest = db.execute(usable + "ORDER BY number DESC LIMIT 1", (term,)).fetchone()
     if latest is None:
         return state
-    before = db.execute("SELECT * FROM deliveries WHERE term = ? AND series = 'main' AND status = 'ok' "
-                        "AND station = ? AND number < ? ORDER BY number DESC LIMIT 1",
+    before = db.execute(usable + "AND station = ? AND number < ? ORDER BY number DESC LIMIT 1",
                         (term, latest["station"], latest["number"])).fetchone()
     visible, videos = visible_videos(storage, plan, latest)
     moment = parse_time(latest["measured"]) or parse_time(latest["received"])

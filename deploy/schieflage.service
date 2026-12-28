@@ -7,8 +7,9 @@ User=schieflage
 Group=schieflage
 Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json PYTHONDONTWRITEBYTECODE=1
 WorkingDirectory=/opt/schieflage
-# --preload creates the server key once, before the workers start
-ExecStart=/usr/bin/gunicorn --preload --workers 2 --timeout 60 --bind 127.0.0.1:8765 schieflage.server.wsgi
+# --preload creates the server key once, before the workers start. Threads, because
+# otherwise two slow connections would be enough to block everybody else.
+ExecStart=/usr/bin/gunicorn --preload --workers 2 --worker-class gthread --threads 8 --timeout 60 --bind 127.0.0.1:8765 schieflage.server.wsgi
 Restart=on-failure
 RestartSec=5
 UMask=0027

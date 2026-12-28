@@ -1,5 +1,5 @@
 [Unit]
-Description=Schieflage-Check: report stations that have gone quiet
+Description=Schieflage-Check: report quiet stations, a missing backup and a full disk
 
 [Service]
 Type=oneshot
@@ -10,3 +10,8 @@ EnvironmentFile=-/etc/schieflage/watch.conf
 WorkingDirectory=/opt/schieflage
 ExecStart=/usr/bin/python3 -m schieflage.server.admin watch $SCHIEFLAGE_WATCH
 UMask=0027
+
+# Less isolation than the other services, because sendmail has to hand over the mail
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes

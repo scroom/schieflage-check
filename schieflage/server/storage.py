@@ -9,6 +9,8 @@ They sit in tables without this protection, so that they can be removed.
 """
 
 import os
+import secrets
+import shutil
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -83,6 +85,7 @@ CREATE TABLE IF NOT EXISTS log (
 APPEND_ONLY = ("assignments", "deliveries", "screenshots", "findings", "decisions", "seals", "log",
                "channels", "reopened", "ratings")
 FORGOTTEN = "(left)"
+MIN_FREE_BYTES = 10 * 1024 ** 3  # other services on the same disk need room as well
 
 
 class Storage:
@@ -127,6 +130,8 @@ class Storage:
                    (self.now(), event, station, details))
 
     def add_finding(self, db, number, finding, details=""):
+        """details may come from outside, so only printable characters are kept."""
+        details = "".join(letter if letter.isprintable() else "?" for letter in details)
         db.execute("INSERT INTO findings (number, time, finding, details) VALUES (?, ?, ?, ?)",
                    (number, self.now(), finding, details))
 
@@ -139,6 +144,9 @@ class Storage:
         self.log(db, "left", station)
 
     # --- Files: named after their fingerprint, read-only once written ------
+    def has_space(self):
+        return shutil.disk_usage(self.folder).free > MIN_FREE_BYTES
+
     def file_path(self, kind, sha256):
         if kind == "packages":
             return package_path(self.folder, sha256)
@@ -149,7 +157,7 @@ class Storage:
         if target.exists():
             return
         target.parent.mkdir(parents=True, exist_ok=True)
-        draft = target.with_name(f".{target.name}.{os.getpid()}")
+        draft = target.with_name(f".{target.name}.{secrets.token_hex(4)}")
         with open(draft, "wb") as handle:
             handle.write(content)
             handle.flush()

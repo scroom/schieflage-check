@@ -9,3 +9,20 @@ Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/
 WorkingDirectory=/opt/schieflage
 ExecStart=/usr/bin/python3 -m schieflage.server.admin website
 UMask=0022
+
+# Isolation: this opens packages that come from outside. No network, and it may only
+# write to the data folder and the website.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/schieflage /var/www/schieflage-check
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=1G

@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from pages import package, video_ids
+from pages import CHANNEL, package, video_ids
 from schieflage.analysis import coding
 from schieflage.analysis.import_server import open_archive
 from schieflage.core.rating import Code, code_of, leaning, majority, read_scheme
@@ -243,13 +243,13 @@ def test_a_trial_uses_the_same_channels_for_all_and_never_counts(server, raters,
 def test_visible_channels_get_on_the_list_by_themselves(server, station):
     station.run()
     server.admin("close-day")
-    assert server.rows("SELECT channel_id, name FROM channels") == [("UC1", "Channel UC1")]
+    assert server.rows("SELECT channel_id, name FROM channels") == [(CHANNEL, f"Channel {CHANNEL}")]
     server.admin("close-day")
     assert len(server.rows("SELECT * FROM channels")) == 1
 
 
 def test_channels_from_published_lists_need_no_rating(server, station, monkeypatch):
-    monkeypatch.setattr(rating, "preset_channels", lambda _: {"UC1": ("Known", Code("5"))})
+    monkeypatch.setattr(rating, "preset_channels", lambda _: {CHANNEL: ("Known", Code("5"))})
     station.run()
     server.admin("channels")
     assert not server.rows("SELECT * FROM channels")
@@ -267,6 +267,27 @@ def test_suspicious_deliveries_add_channels_only_after_approval(server, station)
     server.admin("decide", str(receipt["number"]), "yes", "checked")
     server.admin("channels")
     assert len(server.rows("SELECT * FROM channels")) == 1
+
+
+def test_only_real_channel_numbers_get_into_links(server, station):
+    assignment, measured = station.assignment()["assignment"], server.time
+    content = package("Politik", measured, video_ids(1), assignment)
+    content["page"] = content["page"].replace(CHANNEL, "UC/../../redirect?q=boese.example")
+    server.wait(seconds=20)
+    assert station.deliver(content)[0] == 200
+    server.admin("channels")
+    assert not server.rows("SELECT * FROM channels")
+
+
+def test_a_double_click_does_not_end_in_an_error(server, raters, monkeypatch):
+    add_channels(server, "UCa")
+    ben = raters[0]
+    states = rating.unrated_channels
+    seen = []
+    # Both requests read the list before one of them has stored its rating
+    monkeypatch.setattr(rating, "unrated_channels", lambda *args: seen or seen.extend(states(*args)) or seen)
+    assert [ben.rate("UCa").status_code for _ in range(2)] == [303, 303]
+    assert len(stored(server)) == 1
 
 
 # --- Archive and result -----------------------------------------------------------------------

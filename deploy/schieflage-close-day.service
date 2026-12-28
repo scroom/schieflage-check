@@ -1,12 +1,28 @@
 [Unit]
-Description=Schieflage-Check: compare stations, seal the day, back up
+Description=Schieflage-Check: seal the day, compare stations, back up
 
 [Service]
 Type=oneshot
 User=schieflage
 Group=schieflage
 Environment=SCHIEFLAGE_DATA=/var/lib/schieflage SCHIEFLAGE_PLAN=/etc/schieflage/plan.json PYTHONDONTWRITEBYTECODE=1
-EnvironmentFile=-/etc/schieflage/watch.conf
 WorkingDirectory=/opt/schieflage
 ExecStart=/usr/bin/python3 -m schieflage.server.admin close-day
 UMask=0027
+
+# Isolation: this opens packages that come from outside. No network, and it may only
+# write to the data folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/schieflage
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=1G

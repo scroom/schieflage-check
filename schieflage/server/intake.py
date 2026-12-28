@@ -16,8 +16,7 @@ from ..core.clock import parse_time, to_text, window_of
 from .checks import check_package
 
 PACKAGE_FORMAT = 2
-MAX_UNPACKED_BYTES = 40 * 1024 * 1024
-WRONG_CODES_PER_HOUR = 30
+MAX_UNPACKED_BYTES = 15 * 1024 * 1024  # the largest real package had 2.5 MB
 UNPLANNED_DELIVERIES_PER_DAY = 400
 SERIES = {"measurement": {"main"}, "comparison": {"hidden", "visible1", "visible2"}}
 ALL_SERIES = set().union(*SERIES.values())
@@ -40,7 +39,10 @@ def code_hash(invitation_code):
 # --- Joining and leaving ------------------------------------------------------
 
 def join(storage, plan, public_key, invitation_code, region, consent, system):
-    """Turn an invitation code into a station. Returns the station number."""
+    """Turn an invitation code into a station. Returns the station number.
+
+    A code has 80 random bits, so guessing is hopeless. Wrong codes are neither counted
+    nor stored: anybody could use that to fill the database or to lock others out."""
     if region and region not in plan["market"]["regions"]:
         raise Rejected(400, "unknown_region")
     if not consent:
@@ -49,24 +51,19 @@ def join(storage, plan, public_key, invitation_code, region, consent, system):
         known = db.execute("SELECT station FROM stations WHERE public_key = ?", (public_key,)).fetchone()
         if known:  # our first answer got lost on the way
             return known["station"]
-        hour_ago = to_text(storage.clock() - timedelta(hours=1))
-        wrong_codes = db.execute("SELECT COUNT(*) FROM log WHERE event = 'wrong_code' AND time > ?",
-                                 (hour_ago,)).fetchone()[0]
         invitation = db.execute(
             "SELECT * FROM invitations WHERE code_hash = ? AND station IS NULL AND valid_until > ?",
             (code_hash(invitation_code), storage.now())).fetchone()
-        blocked = wrong_codes >= WRONG_CODES_PER_HOUR
-        if invitation and not blocked:
-            station = f"station-{secrets.token_hex(4)}"
-            db.execute("INSERT INTO stations (station, name, public_key, region, system, consent, registered) "
-                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                       (station, invitation["name"], public_key, region or None, system[:60], consent[:20],
-                        storage.now()))
-            db.execute("UPDATE invitations SET station = ? WHERE code_hash = ?", (station, invitation["code_hash"]))
-            storage.log(db, "joined", station)
-            return station
-        storage.log(db, "wrong_code")
-    raise Rejected(429 if blocked else 403, "wrong_code")
+        if invitation is None:
+            raise Rejected(403, "wrong_code")
+        station = f"station-{secrets.token_hex(4)}"
+        db.execute("INSERT INTO stations (station, name, public_key, region, system, consent, registered) "
+                   "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (station, invitation["name"], public_key, region or None, system[:60], consent[:20],
+                    storage.now()))
+        db.execute("UPDATE invitations SET station = ? WHERE code_hash = ?", (station, invitation["code_hash"]))
+        storage.log(db, "joined", station)
+    return station
 
 
 def leave(storage, station):
@@ -125,7 +122,8 @@ def read_package(content):
         package = json.loads(unpack(content))
         search, assignment = package["search"], package["assignment"]
         require(package["format"] == PACKAGE_FORMAT, "format")
-        require(isinstance(search["term"], str) and len(search["term"]) <= 200, "term")
+        require(isinstance(search["term"], str) and len(search["term"]) <= 200
+                and search["term"].isprintable(), "term")
         require(search["status"] in STATUSES and package["series"] in ALL_SERIES, "status or series")
         require(assignment is None or re.fullmatch(r"[0-9a-f]{32}", assignment), "assignment")
         require(package["screenshot_sha256"] is None
@@ -155,7 +153,7 @@ def find_assignment(db, package, station):
     return assignment
 
 
-def refuse_surplus(storage, db, package, station, sha256):
+def refuse_surplus(storage, db, package, station):
     """One version per search, and a limit for searches without an assignment."""
     if package["assignment"] is None:
         day_ago = to_text(storage.clock() - timedelta(days=1))
@@ -201,11 +199,14 @@ def accept_delivery(storage, plan, station, content, signature, signed_at):
             return known
         package = read_package(content)
         assignment = find_assignment(db, package, station)
+        refuse_surplus(storage, db, package, station)  # before anything is written to the disk
+    if not storage.has_space():
+        raise Rejected(503, "no_space")  # the app keeps the package and tries again later
     findings, session = check_package(package, assignment, plan, parse_time(received))
 
     storage.store_file("packages", sha256, content)
     with storage.connect(writing=True) as db:
-        refuse_surplus(storage, db, package, station, sha256)
+        refuse_surplus(storage, db, package, station)  # again: two requests may arrive together
         if session:
             earlier = db.execute("SELECT number FROM deliveries WHERE session = ?", (session,)).fetchone()
             if earlier:
@@ -226,8 +227,12 @@ def accept_screenshot(storage, station, number, content):
     sha256 = fingerprint(content)
     if sha256 != delivery["screenshot_sha256"]:
         with storage.connect(writing=True) as db:
-            storage.add_finding(db, number, "different_screenshot", sha256)
+            if not db.execute("SELECT 1 FROM findings WHERE number = ? AND finding = 'different_screenshot'",
+                              (number,)).fetchone():
+                storage.add_finding(db, number, "different_screenshot", sha256)
         raise Rejected(400, "different_screenshot")
+    if not storage.has_space():
+        raise Rejected(503, "no_space")
     storage.store_file("screenshots", sha256, content)
     with storage.connect(writing=True) as db:
         db.execute("INSERT OR IGNORE INTO screenshots VALUES (?, ?)", (number, storage.now()))
